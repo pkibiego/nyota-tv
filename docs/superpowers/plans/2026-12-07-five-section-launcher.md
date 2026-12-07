@@ -2352,10 +2352,12 @@ package com.nyota.tv
 import android.provider.Settings
 import android.view.View
 import androidx.test.core.app.ActivityScenario
+import android.content.pm.ApplicationInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.nyota.tv.system.SettingsLauncher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -2378,7 +2380,17 @@ class SettingsLauncherTest {
                     Settings.ACTION_ACCESSIBILITY_SETTINGS,
                     Settings.ACTION_DEVICE_INFO_SETTINGS
                 ).forEach { action ->
-                    assertEquals(action, launcher.destinationFor(action).action)
+                    launcher.destinationFor(action)?.let { intent ->
+                        assertEquals(action, intent.action)
+                        val systemFlags =
+                            ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
+                        assertTrue(
+                            "settings intent must target a system app",
+                            activity.packageManager
+                                .getApplicationInfo(intent.component!!.packageName, 0)
+                                .flags and systemFlags != 0
+                        )
+                    }
                 }
 
                 activity.findViewById<View>(R.id.nav_quick_settings).performClick()
@@ -2419,8 +2431,11 @@ Create `app/src/main/java/com/nyota/tv/system/SettingsLauncher.kt`:
 ```kotlin
 package com.nyota.tv.system
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.ResolveInfo
 import android.provider.Settings
 
 class SettingsLauncher(private val context: Context) {
@@ -2431,30 +2446,48 @@ class SettingsLauncher(private val context: Context) {
         FAILED
     }
 
-    fun destinationFor(action: String): Intent = Intent(action)
+    /**
+     * Resolves a settings action to an explicit system-app component.
+     * Returning null means no trusted system activity handles the action.
+     * Do NOT use resolveActivity alone: a third-party app could register a
+     * matching intent filter and hijack the settings launch.
+     */
+    fun destinationFor(action: String): Intent? =
+        trustedSystemActivity(action)?.let { explicitIntent(action, it) }
 
     fun open(action: String): Result {
-        val direct = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (direct.resolveActivity(context.packageManager) != null) {
-            return try {
-                context.startActivity(direct)
-                Result.DIRECT
-            } catch (_: Exception) {
-                openFallback()
-            }
+        val direct = destinationFor(action)
+        if (direct != null) {
+            return start(direct, Result.DIRECT)
         }
-        return openFallback()
+
+        val fallback = destinationFor(Settings.ACTION_SETTINGS) ?: return Result.FAILED
+        return start(fallback, Result.FALLBACK)
     }
 
-    private fun openFallback(): Result {
-        val fallback = Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return try {
-            context.startActivity(fallback)
-            Result.FALLBACK
+    private fun trustedSystemActivity(action: String): ResolveInfo? {
+        val intent = Intent(action).addCategory(Intent.CATEGORY_DEFAULT)
+        return context.packageManager.queryIntentActivities(intent, 0)
+            .firstOrNull { info ->
+                val flags = info.activityInfo.applicationInfo.flags
+                flags and ApplicationInfo.FLAG_SYSTEM != 0 ||
+                    flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0
+            }
+    }
+
+    private fun explicitIntent(action: String, info: ResolveInfo): Intent =
+        Intent(action).apply {
+            component = ComponentName(info.activityInfo.packageName, info.activityInfo.name)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+    private fun start(intent: Intent, success: Result): Result =
+        try {
+            context.startActivity(intent)
+            success
         } catch (_: Exception) {
             Result.FAILED
         }
-    }
 }
 ```
 

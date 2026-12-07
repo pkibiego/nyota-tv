@@ -1,5 +1,7 @@
 package com.nyota.tv
 
+import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.provider.Settings
 import android.view.View
 import androidx.test.core.app.ActivityScenario
@@ -7,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.nyota.tv.system.SettingsLauncher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -18,8 +21,13 @@ class SettingsLauncherTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val launcher = SettingsLauncher(activity)
+
+                val wifi = launcher.destinationFor(Settings.ACTION_WIFI_SETTINGS)
+                assertNotNull("Wi-Fi settings must resolve to a system activity", wifi)
+                assertEquals(Settings.ACTION_WIFI_SETTINGS, wifi!!.action)
+                assertTrustedSystemActivity(activity, wifi)
+
                 listOf(
-                    Settings.ACTION_WIFI_SETTINGS,
                     Settings.ACTION_BLUETOOTH_SETTINGS,
                     Settings.ACTION_DISPLAY_SETTINGS,
                     Settings.ACTION_SOUND_SETTINGS,
@@ -27,9 +35,13 @@ class SettingsLauncherTest {
                     Settings.ACTION_WIRELESS_SETTINGS,
                     Settings.ACTION_DATE_SETTINGS,
                     Settings.ACTION_ACCESSIBILITY_SETTINGS,
-                    Settings.ACTION_DEVICE_INFO_SETTINGS
+                    Settings.ACTION_DEVICE_INFO_SETTINGS,
+                    Settings.ACTION_SETTINGS
                 ).forEach { action ->
-                    assertEquals(action, launcher.destinationFor(action).action)
+                    launcher.destinationFor(action)?.let { intent ->
+                        assertEquals(action, intent.action)
+                        assertTrustedSystemActivity(activity, intent)
+                    }
                 }
 
                 activity.findViewById<View>(R.id.nav_quick_settings).performClick()
@@ -50,5 +62,16 @@ class SettingsLauncherTest {
                 ).forEach { assertNotNull(activity.findViewById<View>(it)) }
             }
         }
+    }
+
+    private fun assertTrustedSystemActivity(activity: MainActivity, intent: Intent) {
+        val component = intent.component
+        assertNotNull("settings intent must be explicit", component)
+        val info = activity.packageManager.getApplicationInfo(component!!.packageName, 0)
+        val systemFlags = ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
+        assertTrue(
+            "settings intent must target a system app, not a third-party handler",
+            info.flags and systemFlags != 0
+        )
     }
 }

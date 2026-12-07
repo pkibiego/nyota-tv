@@ -18,9 +18,26 @@ All notable changes to this project are documented in this file.
 - Added instrumentation tests for home rendering, favourites persistence
   (non-destructive, restores existing preferences) and Leanback app discovery.
 - Added AndroidX Test dependencies and documented the connected-test command.
+- Added a five-section launcher shell with a persistent status bar and left
+  navigation rail.
+- Added the Home section with favourites, a protection summary and an app
+  preview.
+- Added the All Apps section with A–Z/Z–A sorting, All/Favourites/Other filters
+  and search.
+- Added an honest not-configured Protection section with separate tunnel, DNS
+  and backend rows and DNS-only limitation copy.
+- Added Quick Settings and System Settings shortcuts to native Android settings
+  with a documented fallback.
+- Added unit tests for app-list filtering/sorting/search, protection states and
+  responsive layout.
+- Added instrumentation tests for the shell, sections, search, settings
+  shortcuts, favourites, app discovery and D-pad focus.
 
 ### Changed
 
+- Replaced the Stage 1 single-screen layout with the five-section shell.
+- `MainActivity` now hosts sections through `LauncherSectionView`; app tile
+  rendering is shared via `AppTileGrid`.
 - Moved the handoff and resume documents into `docs/`.
 - Removed the redundant Stage 1 source ZIP and visual-assets ZIP; their
   contents are now tracked as source files and resources. The standalone
@@ -56,18 +73,22 @@ All notable changes to this project are documented in this file.
 
 - `./gradlew :app:assembleDebug` — success; produced
   `app/build/outputs/apk/debug/app-debug.apk`.
-- `./gradlew :app:testDebugUnitTest` — success.
-- Installed and exercised on a Mi TV Stick (1080p, Android TV, Android 9 /
-  API 28) over ADB:
-  - HOME chooser offers Nyota TV; activity launches.
-  - 6 Leanback apps discovered and rendered.
-  - D-pad focus reaches the Refresh button and app tiles; the grid scrolls.
-  - MENU toggles a favourite; the favourites row updates correctly.
-  - Launching YouTube from its tile opened `com.google.android.youtube.tv`;
-    Back returned to Nyota TV.
-- `./gradlew :app:connectedDebugAndroidTest` — 3 tests passed on the stick.
-  The connected-test task uninstalls the app afterwards; reinstall the debug
-  APK to continue using it.
-- The five-section navigation, Protection, Quick Settings and System Settings
-  screens are not implemented in Stage 1; only the home/favourites/apps screen
-  exists.
+- `./gradlew :app:testDebugUnitTest` — **17 tests passed, 0 failures**.
+- `./gradlew :app:connectedDebugAndroidTest` — **10 tests passed, 0 failures**
+  on the Mi TV Stick (1080p, Android 9 / API 28). The connected-test task
+  uninstalls the app afterwards; reinstall the debug APK to continue using it.
+- Manually exercised on the stick over ADB:
+  - All five rail sections render and switch correctly.
+  - Home shows the restored YouTube favourite, protection summary and app
+    preview.
+  - All Apps renders the 6-app grid with filters, sort and search.
+  - Protection shows “Not configured” for tunnel, DNS and backend; setup is
+    disabled.
+  - Quick Settings opened `com.android.tv.settings/.connectivity.NetworkActivity`
+    for Wi-Fi; Back returned to Nyota TV.
+- Settings shortcuts resolve to explicit **system-app** components rather than
+  trusting an implicit `resolveActivity` result, preventing third-party intent
+  hijacking.
+- The five-section UI is complete for sub-project 1. Backend enrolment, real
+  WireGuard/DNS states, policy sync, admin UI and release signing remain in
+  sub-projects 2–6.

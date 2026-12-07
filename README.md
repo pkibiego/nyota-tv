@@ -3,11 +3,11 @@
 A native Android TV launcher for Android 9 (API 28) and later, intended for
 sideload installation. Dark, minimal UI with a restrained gold star identity.
 
-The long-term product adds DNS-only WireGuard protection (Nyota Protect), an
-AdGuard Home DNS resolver, a FastAPI management service (Nyota Control) and a
-private web administration interface (Nyota Admin). This repository currently
-contains the **Stage 1 launcher foundation**; the protection, DNS, backend and
-admin components are not implemented yet.
+The product adds DNS-only WireGuard protection (Nyota Protect), an AdGuard Home
+DNS resolver, a FastAPI management service (Nyota Control) and a private web
+administration interface (Nyota Admin). This repository currently contains the
+**five-section launcher** (sub-project 1); the protection, DNS, backend and
+admin components are delivered in later sub-projects.
 
 See [`docs/HANDOFF_AND_IMPLEMENTATION_PLAN.md`](docs/HANDOFF_AND_IMPLEMENTATION_PLAN.md)
 for the product decisions, architecture, milestones and security requirements,
@@ -16,22 +16,26 @@ continuation brief.
 
 ## Current status
 
-Stage 1 has been imported and verified on Linux:
+The five-section launcher is implemented and device-verified on a **Mi TV Stick
+running Android 9 (API 28)**:
 
-- Debug APK builds successfully with the included Gradle wrapper.
-- Unit and instrumentation tests pass on a **Mi TV Stick running Android 9
-  (API 28)**:
-  - `:app:testDebugUnitTest` — 1 unit test.
-  - `:app:connectedDebugAndroidTest` — 3 instrumentation tests covering home
-    rendering, favourites persistence and Leanback app discovery.
-- Installed and exercised on the stick over ADB: HOME chooser, app discovery,
-  D-pad focus, grid scrolling, MENU-to-favourite and launching an app from a
-  tile all work (YouTube launched; Back returned to Nyota TV).
-- Stage 1 has only the home/favourites/all-apps screen. The five-section
-  navigation, Protection, Quick Settings and System Settings screens described
-  in the handoff are **not implemented yet**.
-- Layout defects and one compile error in the supplied source were fixed (see
-  `CHANGELOG.md`).
+- Five sections: **Home**, **All Apps** (A–Z/Z–A sorting, All/Favourites/Other
+  filters and search), **Protection**, **Quick Settings** and **System
+  Settings**.
+- Home shows favourites, an honest protection summary and an app preview.
+- Protection is shown truthfully as **Not configured** until Nyota Control and
+  Nyota Protect exist; real tunnel/DNS/backend states are wired in sub-project 5.
+- Quick Settings and System Settings open the TV’s native Android settings
+  screens and fall back to the main Settings screen when a specific screen is
+  unavailable.
+- Unit tests cover app-list filtering/sorting/search, protection states and
+  responsive layout. Instrumentation tests cover the shell, sections, search,
+  settings shortcuts, favourites, app discovery and focus.
+- Debug APK builds with the included Gradle wrapper and installs successfully.
+
+Backend enrolment, real WireGuard/DNS states, policy sync, the admin UI and
+release signing are later sub-projects in the approved roadmap (see
+`docs/superpowers/specs/2026-12-07-five-section-launcher-design.md`).
 
 ## Requirements
 

@@ -19,7 +19,6 @@ import com.nyota.tv.ui.Section
 import com.nyota.tv.ui.StatusBarView
 import com.nyota.tv.ui.screens.AllAppsScreenView
 import com.nyota.tv.ui.screens.HomeScreenView
-import com.nyota.tv.ui.screens.PlaceholderSectionView
 import com.nyota.tv.ui.screens.ProtectionScreenView
 import com.nyota.tv.ui.screens.QuickSettingsScreenView
 import com.nyota.tv.ui.screens.SystemSettingsScreenView
@@ -172,6 +171,7 @@ class MainActivity : android.app.Activity() {
         Section.QUICK_SETTINGS -> QuickSettingsScreenView(this, settingsLauncher)
         Section.SYSTEM_SETTINGS -> SystemSettingsScreenView(this, settingsLauncher)
     }
+
 
     private fun refreshData() {
         apps = appRepository.getLaunchableApps()

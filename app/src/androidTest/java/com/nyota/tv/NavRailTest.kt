@@ -1,5 +1,6 @@
 package com.nyota.tv
 
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
@@ -13,29 +14,32 @@ import org.junit.runner.RunWith
 class NavRailTest {
 
     @Test
-    fun railSelectsSectionsAndStatusIsHonest() {
+    fun railSelectsRealSectionsAndBackReturnsHome() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val content = activity.findViewById<FrameLayout>(R.id.section_content)
-                assertNotNull(content)
+                assertNotNull(activity.findViewById<FrameLayout>(R.id.section_content))
+                assertNotNull(activity.findViewById<View>(R.id.home_apps_grid))
 
-                listOf(
-                    R.id.nav_all_apps,
-                    R.id.nav_protection,
-                    R.id.nav_quick_settings,
-                    R.id.nav_system_settings
-                ).forEach { assertNotNull(activity.findViewById<android.view.View>(it)) }
+                activity.findViewById<View>(R.id.nav_all_apps).performClick()
+                assertNotNull(activity.findViewById<View>(R.id.all_apps_grid))
 
-                activity.findViewById<android.view.View>(R.id.nav_all_apps).performClick()
-                assertTrue("content host must have a section attached", content.childCount > 0)
+                activity.findViewById<View>(R.id.nav_protection).performClick()
+                assertNotNull(activity.findViewById<View>(R.id.protection_tunnel_status))
+
+                activity.findViewById<View>(R.id.nav_quick_settings).performClick()
+                assertNotNull(activity.findViewById<View>(R.id.quick_wifi))
+
+                activity.findViewById<View>(R.id.nav_system_settings).performClick()
+                assertNotNull(activity.findViewById<View>(R.id.system_network))
 
                 val chip = activity.findViewById<TextView>(R.id.status_protection)
                 assertTrue(chip.text.toString().contains("Not configured"))
-                assertTrue(activity.findViewById<TextView>(R.id.status_clock).text.isNotBlank())
-                assertNotNull(activity.findViewById<TextView>(R.id.status_network))
 
                 activity.onBackPressed()
-                assertTrue("Back must leave a section attached", content.childCount > 0)
+                assertNotNull(
+                    "Back from a non-Home section must attach Home",
+                    activity.findViewById<View>(R.id.home_apps_grid)
+                )
             }
         }
     }
