@@ -14,4 +14,10 @@
     <item name="status_network" type="id" />
     <item name="status_clock" type="id" />
     <item name="status_protection" type="id" />
+    <item name="home_favourites_grid" type="id" />
+    <item name="home_favourites_hint" type="id" />
+    <item name="home_protection_status" type="id" />
+    <item name="home_protection_button" type="id" />
+    <item name="home_apps_grid" type="id" />
+    <item name="home_view_all_apps" type="id" />
 </resources>

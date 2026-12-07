@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.Toast
+import com.nyota.tv.data.AppInfo
 import com.nyota.tv.data.AppRepository
 import com.nyota.tv.data.FavoritesStore
 import com.nyota.tv.protection.NotConfiguredProtectionStatus
@@ -14,6 +16,7 @@ import com.nyota.tv.ui.LauncherSectionView
 import com.nyota.tv.ui.NavRailView
 import com.nyota.tv.ui.Section
 import com.nyota.tv.ui.StatusBarView
+import com.nyota.tv.ui.screens.HomeScreenView
 import com.nyota.tv.ui.screens.PlaceholderSectionView
 
 class MainActivity : android.app.Activity() {
@@ -29,6 +32,8 @@ class MainActivity : android.app.Activity() {
     private val sections = mutableMapOf<Section, LauncherSectionView>()
     private val lastFocused = mutableMapOf<Section, View?>()
     private var currentSection = Section.HOME
+    private var apps: List<AppInfo> = emptyList()
+    private var homeScreen: HomeScreenView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,6 +43,7 @@ class MainActivity : android.app.Activity() {
         connectivityMonitor = ConnectivityMonitor(this)
         buildShell()
         showSection(Section.HOME, focus = false)
+        refreshData()
     }
 
     override fun onResume() {
@@ -45,6 +51,7 @@ class MainActivity : android.app.Activity() {
         connectivityMonitor.start { statusBar.setNetwork(it) }
         statusBar.startClock()
         statusBar.setProtection(protectionStatus.snapshot())
+        refreshData()
     }
 
     override fun onPause() {
@@ -135,8 +142,41 @@ class MainActivity : android.app.Activity() {
         }
     }
 
-    private fun createSection(section: Section): LauncherSectionView =
-        PlaceholderSectionView(this, section.label)
+    private fun createSection(section: Section): LauncherSectionView = when (section) {
+        Section.HOME -> HomeScreenView(
+            this,
+            ::launchApp,
+            ::toggleFavourite,
+            { showSection(Section.PROTECTION, focus = true) },
+            { showSection(Section.ALL_APPS, focus = true) }
+        ).also { homeScreen = it }
+        else -> PlaceholderSectionView(this, section.label)
+    }
+
+    private fun refreshData() {
+        apps = appRepository.getLaunchableApps()
+        val favourites = favoritesStore.getFavorites()
+        val snapshot = protectionStatus.snapshot()
+        statusBar.setProtection(snapshot)
+        homeScreen?.bind(apps, favourites, snapshot)
+    }
+
+    private fun launchApp(app: AppInfo) {
+        if (!appRepository.launch(app.packageName)) {
+            Toast.makeText(this, "Unable to launch ${app.label}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun toggleFavourite(app: AppInfo) {
+        val nowFavourite = favoritesStore.toggle(app.packageName)
+        Toast.makeText(
+            this,
+            if (nowFavourite) getString(R.string.favorite_added)
+            else getString(R.string.favorite_removed),
+            Toast.LENGTH_SHORT
+        ).show()
+        refreshData()
+    }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
