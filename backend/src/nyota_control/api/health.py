@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -13,10 +14,13 @@ def live() -> dict[str, str]:
 
 
 @router.get("/health/ready")
-def ready(request: Request, db: Session = Depends(get_db)) -> dict:
+def ready(request: Request, db: Session = Depends(get_db)):
     checks = {"database": "ok", "wireguard": "unknown", "adguard": "unknown"}
     try:
         db.execute(text("SELECT 1"))
     except Exception:
-        return {"status": "error", "checks": {**checks, "database": "error"}}
+        return JSONResponse(
+            status_code=503,
+            content={"status": "error", "checks": {**checks, "database": "error"}},
+        )
     return {"status": "ok", "checks": checks}

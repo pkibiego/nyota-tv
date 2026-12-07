@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from nyota_control.api.admin.auth import router as admin_auth_router
 from nyota_control.api.health import router as health_router
 from nyota_control.config import Settings, get_settings
 from nyota_control.db.session import build_engine, build_session_factory
@@ -24,6 +25,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = session_factory
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
     app.include_router(health_router)
+    app.include_router(admin_auth_router, prefix="/api/v1")
     return app
 
 

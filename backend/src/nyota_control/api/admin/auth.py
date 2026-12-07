@@ -1,0 +1,105 @@
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy.orm import Session
+
+from nyota_control.api.deps import (
+    SESSION_COOKIE,
+    AdminContext,
+    get_current_admin,
+    require_csrf,
+)
+from nyota_control.db.base import utcnow
+from nyota_control.db.session import get_db
+from nyota_control.schemas.auth import LoginRequest, LoginResponse, UserResponse
+from nyota_control.security import rate_key
+from nyota_control.services.audit import record_audit
+from nyota_control.services.auth import authenticate, create_session
+from nyota_control.services.rate_limit import (
+    RateLimitExceeded,
+    check_rate_limit,
+    parse_rate,
+)
+
+router = APIRouter(prefix="/admin", tags=["admin-auth"])
+
+
+@router.post("/auth/login", response_model=LoginResponse)
+def login(
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> LoginResponse:
+    settings = request.app.state.settings
+    key = rate_key(request.client.host if request.client else "unknown", payload.username)
+    try:
+        check_rate_limit(db, "admin_login", key, parse_rate(settings.rate_limit_login))
+    except RateLimitExceeded as error:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many login attempts",
+            headers={"Retry-After": str(error.retry_after)},
+        ) from error
+
+    user = authenticate(db, payload.username, payload.password)
+    if user is None:
+        record_audit(db, "admin.login_failed", "admin", metadata={"username": payload.username})
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials",
+        )
+
+    token, record = create_session(db, user, settings.session_ttl_minutes)
+    record_audit(
+        db,
+        "admin.login",
+        "admin",
+        actor_admin_id=user.id,
+        target_id=user.id,
+    )
+    db.commit()
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=token,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="strict",
+        max_age=settings.session_ttl_minutes * 60,
+        path="/",
+    )
+    return LoginResponse(
+        csrf_token=record.csrf_token,
+        user=UserResponse(id=user.id, username=user.username, role=user.role),
+    )
+
+
+@router.get("/me", response_model=LoginResponse)
+def me(context: AdminContext = Depends(get_current_admin)) -> LoginResponse:
+    return LoginResponse(
+        csrf_token=context.session.csrf_token,
+        user=UserResponse(
+            id=context.user.id,
+            username=context.user.username,
+            role=context.user.role,
+        ),
+    )
+
+
+@router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    response: Response,
+    context: AdminContext = Depends(require_csrf),
+    db: Session = Depends(get_db),
+) -> Response:
+    context.session.revoked_at = utcnow()
+    record_audit(
+        db,
+        "admin.logout",
+        "admin",
+        actor_admin_id=context.user.id,
+        target_id=context.user.id,
+    )
+    db.commit()
+    response.status_code = status.HTTP_204_NO_CONTENT
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return response
