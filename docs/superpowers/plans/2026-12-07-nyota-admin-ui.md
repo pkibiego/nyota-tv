@@ -4057,6 +4057,25 @@ intentional generated migration step.
   allowlist/query-log routes.
 - Page routes use the service names from Tasks 2–4.
 
+## Execution notes (2026-12-07)
+
+The committed `backend/` code is authoritative where it differs from the
+snippets above. Security review findings were fixed during execution:
+
+- TOTP replay protection uses an atomic conditional update of
+  `admin_users.last_totp_step`; the same step cannot be accepted twice.
+- Recovery codes are 128-bit (32 hex characters) and stored hashed; the MFA
+  verify request accepts the longer format.
+- Login rate-limit keys use normalized usernames, and the admin UI MFA form is
+  rate-limited as well as the JSON API.
+- The admin API rejects `must_change_password` sessions except for `/me`,
+  `/me/password` and logout.
+- Disabling or regenerating recovery codes requires the current password and a
+  valid TOTP/recovery code. Re-enrolment is refused while MFA is enabled.
+- Backend tests pass: `cd backend && uv run pytest` — 40 passed.
+- The real-server smoke test confirmed `/admin/login` (200), login POST (303)
+  and `/admin` overview (200). No Google Play configuration was added.
+
 
 
 
