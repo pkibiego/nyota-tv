@@ -18,11 +18,15 @@ class Settings(BaseSettings):
     wg_interface: str = "wg-nyota"
     wg_endpoint: str = "nyota.tands.co.ke:51821"
     wg_server_public_key: str = ""
+    wg_helper: str = ""
     dns_address: str = "10.66.0.1"
     session_ttl_minutes: int = 720
     mfa_encryption_key: str = ""
     cookie_secure: bool = True
     adguard_url: str = "http://127.0.0.1:3000"
+    adguard_username: str = ""
+    adguard_password: str = ""
+    adguard_allowlist_filter_url: str = "http://127.0.0.1:8001/internal/allowlist.txt"
     rate_limit_login: str = "5/15m"
     rate_limit_enrol: str = "10/15m"
     rate_limit_heartbeat: str = "120/m"

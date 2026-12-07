@@ -10,6 +10,7 @@ from nyota_control.admin.auth import router as admin_ui_router
 from nyota_control.admin.routes import router as admin_pages_router
 
 from nyota_control.adguard.fake import NullAdGuardClient
+from nyota_control.adguard.http import HttpAdGuardClient
 from nyota_control.api.admin.allowlist import router as admin_allowlist_router
 from nyota_control.api.admin.audit import router as admin_audit_router
 from nyota_control.api.admin.auth import router as admin_auth_router
@@ -24,9 +25,11 @@ from nyota_control.api.admin.users import router as admin_users_router
 from nyota_control.api.device import router as device_router
 from nyota_control.api.enrolment import router as enrolment_router
 from nyota_control.api.health import router as health_router
+from nyota_control.api.internal import router as internal_router
 from nyota_control.config import Settings, get_settings
 from nyota_control.db.session import build_engine, build_session_factory
 from nyota_control.peers.fake import FakePeerManager
+from nyota_control.peers.helper import HelperPeerManager
 from nyota_control.peers.wg_cli import WgCliPeerManager
 from nyota_control.services.policies import seed_policies
 from nyota_control.services.reconcile import reconcile_peers
@@ -37,7 +40,15 @@ logger = logging.getLogger("nyota_control")
 def build_peer_manager(settings: Settings):
     if settings.env == "test":
         return FakePeerManager()
+    if settings.wg_helper:
+        return HelperPeerManager(settings.wg_helper)
     return WgCliPeerManager(settings.wg_interface)
+
+
+def build_adguard_client(settings: Settings):
+    if settings.adguard_username and settings.adguard_password:
+        return HttpAdGuardClient(settings)
+    return NullAdGuardClient()
 
 
 def create_app(
@@ -72,7 +83,7 @@ def create_app(
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.peer_manager = peer_manager or build_peer_manager(settings)
-    app.state.adguard_client = adguard_client or NullAdGuardClient()
+    app.state.adguard_client = adguard_client or build_adguard_client(settings)
     app.state.startup_errors: list[str] = []
     app.state.reconcile_failed = False
     app.mount(
@@ -82,6 +93,7 @@ def create_app(
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
     app.include_router(health_router)
+    app.include_router(internal_router)
     app.include_router(admin_ui_router)
     app.include_router(admin_pages_router)
     app.include_router(admin_auth_router, prefix="/api/v1")

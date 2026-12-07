@@ -1,3 +1,4 @@
+import os
 from logging.config import fileConfig
 
 from alembic import context
@@ -7,6 +8,8 @@ from nyota_control.db import models  # noqa: F401
 from nyota_control.db.base import Base
 
 config = context.config
+if os.environ.get("NYOTA_DATABASE_URL"):
+    config.set_main_option("sqlalchemy.url", os.environ["NYOTA_DATABASE_URL"])
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
