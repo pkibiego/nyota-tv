@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     wg_server_public_key: str = ""
     dns_address: str = "10.66.0.1"
     session_ttl_minutes: int = 720
+    mfa_encryption_key: str = ""
     cookie_secure: bool = True
     adguard_url: str = "http://127.0.0.1:3000"
     rate_limit_login: str = "5/15m"

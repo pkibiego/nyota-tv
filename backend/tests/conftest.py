@@ -15,6 +15,7 @@ def settings(tmp_path):
         database_url=f"sqlite+pysqlite:///{tmp_path / 'nyota.db'}",
         cookie_secure=False,
         wg_server_public_key="test-server-public-key",
+        mfa_encryption_key="MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
     )
 
 
