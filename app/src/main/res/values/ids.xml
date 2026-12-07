@@ -4,4 +4,14 @@
     <item name="apps_grid" type="id" />
     <item name="app_count" type="id" />
     <item name="refresh_button" type="id" />
+    <item name="section_content" type="id" />
+    <item name="section_placeholder_title" type="id" />
+    <item name="nav_home" type="id" />
+    <item name="nav_all_apps" type="id" />
+    <item name="nav_protection" type="id" />
+    <item name="nav_quick_settings" type="id" />
+    <item name="nav_system_settings" type="id" />
+    <item name="status_network" type="id" />
+    <item name="status_clock" type="id" />
+    <item name="status_protection" type="id" />
 </resources>
