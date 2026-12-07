@@ -27,3 +27,10 @@ def client(app):
     Base.metadata.create_all(app.state.engine)
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def db_session(app):
+    Base.metadata.create_all(app.state.engine)
+    with app.state.session_factory() as session:
+        yield session
