@@ -20,4 +20,13 @@
     <item name="home_protection_button" type="id" />
     <item name="home_apps_grid" type="id" />
     <item name="home_view_all_apps" type="id" />
+    <item name="all_apps_count" type="id" />
+    <item name="filter_all" type="id" />
+    <item name="filter_favourites" type="id" />
+    <item name="filter_other" type="id" />
+    <item name="sort_button" type="id" />
+    <item name="search_field" type="id" />
+    <item name="search_clear" type="id" />
+    <item name="all_apps_grid" type="id" />
+    <item name="all_apps_empty" type="id" />
 </resources>

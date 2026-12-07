@@ -16,6 +16,7 @@ import com.nyota.tv.ui.LauncherSectionView
 import com.nyota.tv.ui.NavRailView
 import com.nyota.tv.ui.Section
 import com.nyota.tv.ui.StatusBarView
+import com.nyota.tv.ui.screens.AllAppsScreenView
 import com.nyota.tv.ui.screens.HomeScreenView
 import com.nyota.tv.ui.screens.PlaceholderSectionView
 
@@ -34,6 +35,7 @@ class MainActivity : android.app.Activity() {
     private var currentSection = Section.HOME
     private var apps: List<AppInfo> = emptyList()
     private var homeScreen: HomeScreenView? = null
+    private var allAppsScreen: AllAppsScreenView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -150,6 +152,10 @@ class MainActivity : android.app.Activity() {
             { showSection(Section.PROTECTION, focus = true) },
             { showSection(Section.ALL_APPS, focus = true) }
         ).also { homeScreen = it }
+        Section.ALL_APPS -> AllAppsScreenView(this, ::launchApp, ::toggleFavourite).also {
+            allAppsScreen = it
+            it.bind(apps, favoritesStore.getFavorites())
+        }
         else -> PlaceholderSectionView(this, section.label)
     }
 
@@ -159,6 +165,7 @@ class MainActivity : android.app.Activity() {
         val snapshot = protectionStatus.snapshot()
         statusBar.setProtection(snapshot)
         homeScreen?.bind(apps, favourites, snapshot)
+        allAppsScreen?.bind(apps, favourites)
     }
 
     private fun launchApp(app: AppInfo) {

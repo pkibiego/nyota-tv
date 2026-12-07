@@ -1,0 +1,53 @@
+package com.nyota.tv
+
+import android.view.View
+import android.widget.EditText
+import android.widget.GridLayout
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class AllAppsScreenTest {
+
+    @Test
+    fun filtersSortsAndSearchesTheGrid() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.nav_all_apps).performClick()
+
+                val grid = activity.findViewById<GridLayout>(R.id.all_apps_grid)
+                val count = activity.findViewById<TextView>(R.id.all_apps_count)
+                val search = activity.findViewById<EditText>(R.id.search_field)
+                val sort = activity.findViewById<View>(R.id.sort_button)
+                val empty = activity.findViewById<View>(R.id.all_apps_empty)
+
+                assertTrue("grid should contain apps", grid.childCount > 0)
+                assertTrue(count.text.toString().endsWith("apps"))
+
+                assertEquals("A–Z", (sort as TextView).text.toString())
+                sort.performClick()
+                assertEquals("Z–A", sort.text.toString())
+                sort.performClick()
+                assertEquals("A–Z", sort.text.toString())
+
+                search.setText("zzzz-no-match")
+                assertEquals(View.VISIBLE, empty.visibility)
+                assertTrue(count.text.toString().startsWith("0 of"))
+
+                search.setText("")
+                assertEquals(View.GONE, empty.visibility)
+                assertTrue(grid.childCount > 0)
+
+                activity.findViewById<View>(R.id.filter_favourites).performClick()
+                assertTrue(count.text.toString().endsWith("apps"))
+                activity.findViewById<View>(R.id.filter_all).performClick()
+                assertTrue(grid.childCount > 0)
+            }
+        }
+    }
+}

@@ -1,0 +1,236 @@
+package com.nyota.tv.ui.screens
+
+import android.content.Context
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.nyota.tv.R
+import com.nyota.tv.applist.AppFilter
+import com.nyota.tv.applist.AppListState
+import com.nyota.tv.applist.AppSort
+import com.nyota.tv.data.AppInfo
+import com.nyota.tv.ui.AppTileGrid
+import com.nyota.tv.ui.LauncherLayout
+import com.nyota.tv.ui.LauncherSectionView
+
+class AllAppsScreenView(
+    context: Context,
+    private val onLaunch: (AppInfo) -> Unit,
+    private val onToggleFavourite: (AppInfo) -> Unit
+) : LinearLayout(context), LauncherSectionView {
+
+    private var state = AppListState()
+    private var apps: List<AppInfo> = emptyList()
+    private var favourites: Set<String> = emptySet()
+
+    private val countView = TextView(context).apply {
+        id = R.id.all_apps_count
+        textSize = 13f
+        setTextColor(context.getColor(R.color.nyota_text_muted))
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    private val filterButtons = mapOf(
+        AppFilter.ALL to filterButton("All", R.id.filter_all, AppFilter.ALL),
+        AppFilter.FAVOURITES to filterButton("Favourites", R.id.filter_favourites, AppFilter.FAVOURITES),
+        AppFilter.OTHER to filterButton("Other", R.id.filter_other, AppFilter.OTHER)
+    )
+    private val sortButton = Button(context).apply {
+        id = R.id.sort_button
+        text = AppSort.AZ.label
+        isFocusable = true
+        setOnClickListener {
+            state = state.copy(sort = state.sort.toggled())
+            render()
+        }
+    }
+    private val searchField = EditText(context).apply {
+        id = R.id.search_field
+        hint = "Search apps"
+        setSingleLine(true)
+        textSize = 14f
+        inputType = InputType.TYPE_CLASS_TEXT
+        imeOptions = EditorInfo.IME_ACTION_SEARCH
+        setTextColor(context.getColor(R.color.nyota_text_primary))
+        setHintTextColor(context.getColor(R.color.nyota_text_muted))
+        isFocusable = true
+        addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                state = state.copy(query = s?.toString().orEmpty())
+                render()
+            }
+        })
+        setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                post {
+                    (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                        .showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+                }
+            }
+        }
+    }
+    private val clearButton = Button(context).apply {
+        id = R.id.search_clear
+        text = "Clear"
+        isFocusable = true
+        setOnClickListener { searchField.setText("") }
+    }
+    private val grid = AppTileGrid(context).apply { id = R.id.all_apps_grid }
+    private val scroll = ScrollView(context).apply {
+        isFillViewport = false
+        overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+        addView(grid)
+    }
+    private val emptyView = TextView(context).apply {
+        id = R.id.all_apps_empty
+        text = "No applications match"
+        textSize = 16f
+        setTextColor(context.getColor(R.color.nyota_text_secondary))
+        gravity = Gravity.CENTER
+        visibility = View.GONE
+    }
+
+    init {
+        orientation = VERTICAL
+        build()
+    }
+
+    fun bind(apps: List<AppInfo>, favourites: Set<String>) {
+        this.apps = apps
+        this.favourites = favourites
+        render()
+    }
+
+    override val root: View get() = this
+
+    override fun focusFirst() {
+        filterButtons[state.filter]?.requestFocus()
+    }
+
+    private fun build() {
+        val header = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(TextView(context).apply {
+            text = "All applications"
+            textSize = 24f
+            setTextColor(context.getColor(R.color.nyota_text_primary))
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        header.addView(countView)
+        addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+
+        val filterRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        filterButtons.values.forEach { button ->
+            filterRow.addView(button, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                dp(38)
+            ).apply { rightMargin = dp(8) })
+        }
+        filterRow.addView(sortButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            dp(38)
+        ))
+        addView(filterRow, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(42)
+        ).apply { topMargin = dp(8) })
+
+        val searchRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(44), 1f))
+        searchRow.addView(clearButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            dp(38)
+        ).apply { leftMargin = dp(8) })
+        addView(searchRow, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(48)
+        ).apply { topMargin = dp(8) })
+
+        val body = FrameLayout(context)
+        body.addView(scroll, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        body.addView(emptyView, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        addView(body, LinearLayout.LayoutParams(0, 0, 1f).apply { topMargin = dp(8) })
+    }
+
+    private fun render() {
+        val visible = state.apply(apps, favourites, { it.packageName }, { it.label })
+        val columns = LauncherLayout.columnsForScreen(resources.configuration.screenWidthDp)
+        val contentWidth = LauncherLayout.contentWidthPx(
+            resources.displayMetrics.widthPixels,
+            resources.configuration.screenWidthDp,
+            resources.displayMetrics.density
+        )
+        val tileWidth = LauncherLayout.tileWidthPx(contentWidth, columns, dp(5))
+
+        grid.bind(visible, favourites, columns, tileWidth, onLaunch, onToggleFavourite)
+        countView.text = "${visible.size} of ${apps.size} apps"
+        emptyView.text = when {
+            state.query.isNotBlank() -> "No applications match \"${state.query}\""
+            state.filter != AppFilter.ALL ->
+                "No applications match the ${state.filter.label.lowercase()} filter"
+            else -> "No applications match"
+        }
+        emptyView.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
+        scroll.visibility = if (visible.isEmpty()) View.GONE else View.VISIBLE
+        sortButton.text = state.sort.label
+        clearButton.visibility = if (state.query.isEmpty()) View.GONE else View.VISIBLE
+        filterButtons.forEach { (filter, button) -> styleFilter(button, filter) }
+    }
+
+    private fun filterButton(text: String, id: Int, filter: AppFilter): Button =
+        Button(context).apply {
+            this.id = id
+            this.text = text
+            isFocusable = true
+            setOnClickListener {
+                state = state.copy(filter = filter)
+                render()
+            }
+            setOnFocusChangeListener { _, _ -> styleFilter(this, filter) }
+        }
+
+    private fun styleFilter(button: Button, filter: AppFilter) {
+        val active = state.filter == filter
+        button.background = GradientDrawable().apply {
+            cornerRadius = dp(10).toFloat()
+            setColor(
+                if (active) context.getColor(R.color.nyota_surface_elevated)
+                else android.graphics.Color.TRANSPARENT
+            )
+            if (button.isFocused) setStroke(dp(2), context.getColor(R.color.nyota_accent))
+        }
+        button.setTextColor(
+            context.getColor(if (active) R.color.nyota_accent else R.color.nyota_text_secondary)
+        )
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+}
