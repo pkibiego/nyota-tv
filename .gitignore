@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+app/build/
+
+# Local machine configuration (contains the Android SDK path)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+
+# Native build output
+.externalNativeBuild/
+.cxx/
+
+# Build artefacts
+*.apk
+*.aab
+
+# OS files
+.DS_Store
+Thumbs.db
+*~

@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Nyota TV</string>
+    <string name="brand_tagline">Your TV. Your space.</string>
+    <string name="favorites_title">Your favourites</string>
+    <string name="apps_title">All applications</string>
+    <string name="empty_apps">No TV applications were found.</string>
+    <string name="refresh">Refresh</string>
+    <string name="favorite_added">Added to favourites</string>
+    <string name="favorite_removed">Removed from favourites</string>
+</resources>

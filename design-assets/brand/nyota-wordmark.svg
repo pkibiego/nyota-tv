@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 112">
+  <g transform="translate(8 8)">
+    <path d="M48 0 59 37 96 48 59 59 48 96 37 59 0 48 37 37Z" fill="#F5C65B"/>
+    <circle cx="48" cy="48" r="4" fill="#FFF2C9"/>
+  </g>
+  <text x="128" y="78" font-family="DejaVu Sans, Arial, sans-serif" font-size="66" font-weight="700" letter-spacing="2" fill="#F5F6F8">NYOTA</text>
+</svg>

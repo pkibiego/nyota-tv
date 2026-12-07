@@ -1,0 +1,21 @@
+{
+  "brand": "Nyota TV",
+  "tagline": "Your TV. Your space.",
+  "colours": {
+    "background": "#101319",
+    "surface": "#191F29",
+    "surface_elevated": "#222B38",
+    "accent_gold": "#F5C65B",
+    "text_primary": "#F5F6F8",
+    "text_secondary": "#AAB2C0",
+    "text_muted": "#727D8D",
+    "success": "#55C995",
+    "warning": "#E8A84C",
+    "error": "#E56B6F"
+  },
+  "usage": {
+    "accent_gold": "Brand mark and restrained emphasis; do not use for large text blocks.",
+    "background": "Primary dark canvas.",
+    "success_warning_error": "Status only; always pair colour with a label or icon."
+  }
+}

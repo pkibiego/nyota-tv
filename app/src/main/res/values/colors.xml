@@ -1,0 +1,11 @@
+<resources>
+    <color name="nyota_background">#101319</color>
+    <color name="nyota_surface">#191F29</color>
+    <color name="nyota_surface_elevated">#222B38</color>
+    <color name="nyota_accent">#F5C65B</color>
+    <color name="nyota_text_primary">#F5F6F8</color>
+    <color name="nyota_text_secondary">#AAB2C0</color>
+    <color name="nyota_text_muted">#727D8D</color>
+    <color name="nyota_success">#55C995</color>
+    <color name="nyota_icon_background">#101725</color>
+</resources>
