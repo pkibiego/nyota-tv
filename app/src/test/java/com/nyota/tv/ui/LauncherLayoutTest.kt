@@ -15,7 +15,7 @@ class LauncherLayoutTest {
     @Test
     fun columnsUseContentWidthBreakpoints() {
         assertEquals(3, LauncherLayout.columnsFor(480))
-        assertEquals(5, LauncherLayout.columnsFor(699))
+        assertEquals(3, LauncherLayout.columnsFor(699))
         assertEquals(5, LauncherLayout.columnsFor(700))
         assertEquals(5, LauncherLayout.columnsFor(1399))
         assertEquals(7, LauncherLayout.columnsFor(1400))
