@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% block title %}Query log · Nyota Admin{% endblock %}
+{% block content %}
+<h1>Query log</h1>
+<p class="muted">Owner-only, opt-in and capped at 24 hours. Data is read live from AdGuard and never stored by Nyota.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/admin/query-log/settings">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="enabled" value="{{ '0' if settings.enabled else '1' }}">
+  <button class="primary" type="submit">{{ 'Disable query view' if settings.enabled else 'Enable 24-hour query view' }}</button>
+</form>
+{% if settings.enabled %}
+<form method="post" action="/admin/query-log/clear">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button class="danger" type="submit">Clear AdGuard query log</button>
+</form>
+<table>
+  <thead><tr><th>Domain</th><th>Status</th><th>Time</th></tr></thead>
+  <tbody>
+  {% for query in queries %}
+  <tr><td>{{ query.domain }}</td><td>{{ query.status }}</td><td>{{ query.timestamp }}</td></tr>
+  {% else %}
+  <tr><td colspan="3" class="muted">No queries returned.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

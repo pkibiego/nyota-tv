@@ -1,0 +1,7 @@
+{% extends "admin/base.html" %}
+{% block title %}System · Nyota Admin{% endblock %}
+{% block content %}
+<h1>System health</h1>
+<div id="system-metrics">{% include "admin/partials/system_metrics.html" %}</div>
+<button hx-get="/admin/system" hx-target="#system-metrics" hx-swap="innerHTML">Refresh</button>
+{% endblock %}

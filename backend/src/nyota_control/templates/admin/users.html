@@ -1,0 +1,45 @@
+{% extends "admin/base.html" %}
+{% block title %}Admin users · Nyota Admin{% endblock %}
+{% block content %}
+<h1>Admin users</h1>
+{% if temporary_password %}
+<div class="card"><h2>Temporary password</h2><p class="error">Shown once. The user must change it at next login.</p><pre>{{ temporary_password }}</pre></div>
+{% endif %}
+<form method="post" action="/admin/users">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="username">Username</label>
+  <input id="username" name="username" required>
+  <label for="role">Role</label>
+  <select id="role" name="role"><option value="admin">admin</option><option value="owner">owner</option></select>
+  <button class="primary" type="submit">Create user</button>
+</form>
+<table>
+  <thead><tr><th>Username</th><th>Role</th><th>Active</th><th>MFA</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for account in users %}
+  <tr>
+    <td>{{ account.username }}</td>
+    <td>{{ account.role }}</td>
+    <td>{{ 'yes' if account.is_active else 'no' }}</td>
+    <td>{{ 'enabled' if account.mfa_enabled else 'off' }}</td>
+    <td>
+      <form method="post" action="/admin/users/{{ account.id }}/update">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <select name="role"><option value="admin" {{ 'selected' if account.role == 'admin' else '' }}>admin</option><option value="owner" {{ 'selected' if account.role == 'owner' else '' }}>owner</option></select>
+        <select name="is_active"><option value="1" {{ 'selected' if account.is_active else '' }}>active</option><option value="0" {{ 'selected' if not account.is_active else '' }}>inactive</option></select>
+        <button type="submit">Save</button>
+      </form>
+      <form method="post" action="/admin/users/{{ account.id }}/reset-password">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">Reset password</button>
+      </form>
+      <form method="post" action="/admin/users/{{ account.id }}/reset-mfa">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">Reset MFA</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,14 @@
+<div class="cards">
+  <div class="card"><div class="muted">API</div><div class="value">{{ system.api.version }}</div><div class="dim">{{ system.api.uptime_seconds }}s uptime</div></div>
+  <div class="card"><div class="muted">Database</div><div class="value">{{ 'OK' if system.database.reachable else 'Error' }}</div></div>
+  <div class="card"><div class="muted">WireGuard</div><div class="value">{{ 'OK' if system.wireguard.healthy else 'Degraded' }}</div><div class="dim">{{ system.wireguard.peer_count }} peers</div></div>
+  <div class="card"><div class="muted">AdGuard</div><div class="value">{{ 'OK' if system.adguard.healthy else 'Unavailable' }}</div></div>
+</div>
+<h2>Host</h2>
+<table>
+  <tr><th>Load 1m</th><td>{{ system.host.load_1m if system.host.load_1m is not none else '—' }}</td></tr>
+  <tr><th>Memory</th><td>{{ system.host.memory.available_bytes or '—' }} / {{ system.host.memory.total_bytes or '—' }} bytes</td></tr>
+  <tr><th>Disk free</th><td>{{ system.host.disk.free_bytes }} / {{ system.host.disk.total_bytes }} bytes</td></tr>
+  <tr><th>Backup</th><td>{{ system.backup.status }}</td></tr>
+  <tr><th>Upstream DNS</th><td>{{ system.upstream_dns.status }}</td></tr>
+</table>

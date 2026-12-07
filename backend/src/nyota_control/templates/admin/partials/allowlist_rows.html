@@ -1,0 +1,16 @@
+{% for entry in entries %}
+<tr>
+  <td>{{ entry.domain }}</td>
+  <td>{{ entry.reason }}</td>
+  <td>{{ entry.created_at | dt }}</td>
+  <td><span class="pill {{ 'ok' if entry.sync_state == 'applied' else 'warn' }}">{{ entry.sync_state }}</span></td>
+  <td>
+    <form method="post" action="/admin/allowlist/{{ entry.id }}/delete" hx-post="/admin/allowlist/{{ entry.id }}/delete" hx-target="#allowlist-rows" hx-swap="innerHTML">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="danger" type="submit">Remove</button>
+    </form>
+  </td>
+</tr>
+{% else %}
+<tr><td colspan="5" class="muted">No allowlist entries.</td></tr>
+{% endfor %}
