@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -21,6 +22,8 @@ from nyota_control.peers.wg_cli import WgCliPeerManager
 from nyota_control.services.policies import seed_policies
 from nyota_control.services.reconcile import reconcile_peers
 
+logger = logging.getLogger("nyota_control")
+
 
 def build_peer_manager(settings: Settings):
     if settings.env == "test":
@@ -42,14 +45,16 @@ def create_app(
         try:
             with session_factory() as session:
                 seed_policies(session)
-        except Exception:
-            pass  # readiness reports the database problem; do not crash the API
+        except Exception as error:
+            app.state.startup_errors.append("policy_seed")
+            logger.exception("Policy seeding failed: %s", error)
         if settings.env != "test":
             try:
                 with session_factory() as session:
                     reconcile_peers(session, app.state.peer_manager)
-            except Exception:
-                pass  # readiness reports degraded; do not crash the API
+            except Exception as error:
+                app.state.reconcile_failed = True
+                logger.exception("WireGuard reconciliation failed: %s", error)
         yield
         engine.dispose()
 
@@ -59,6 +64,8 @@ def create_app(
     app.state.session_factory = session_factory
     app.state.peer_manager = peer_manager or build_peer_manager(settings)
     app.state.adguard_client = adguard_client or NullAdGuardClient()
+    app.state.startup_errors: list[str] = []
+    app.state.reconcile_failed = False
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
     app.include_router(health_router)
     app.include_router(admin_auth_router, prefix="/api/v1")

@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 
 from nyota_control.config import Settings
+from nyota_control.db import models  # noqa: F401
+from nyota_control.db.base import Base
 from nyota_control.main import create_app
 
 
@@ -11,6 +13,7 @@ def test_live_and_ready_health(tmp_path):
         cookie_secure=False,
     )
     app = create_app(settings)
+    Base.metadata.create_all(app.state.engine)
 
     with TestClient(app) as client:
         live = client.get("/health/live")

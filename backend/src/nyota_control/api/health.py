@@ -24,9 +24,17 @@ def ready(request: Request, db: Session = Depends(get_db)):
             content={"status": "error", "checks": {**checks, "database": "error"}},
         )
 
+    if getattr(request.app.state, "startup_errors", []):
+        return JSONResponse(
+            status_code=503,
+            content={"status": "error", "checks": {**checks, "startup": "error"}},
+        )
+
     try:
         request.app.state.peer_manager.list_peers()
-        checks["wireguard"] = "ok"
+        checks["wireguard"] = (
+            "degraded" if getattr(request.app.state, "reconcile_failed", False) else "ok"
+        )
     except Exception:
         checks["wireguard"] = "degraded"
 

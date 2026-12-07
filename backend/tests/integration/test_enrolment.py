@@ -1,22 +1,16 @@
-from nyota_control.db.models import AdminUser, Policy
+from nyota_control.db.models import AdminUser
 from nyota_control.security import hash_password
 
 KEY = "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA="
 
 
-def _seed_admin_and_policy(db_session):
+def _seed_admin(db_session):
     admin = AdminUser(
         username="owner",
         password_hash=hash_password("correct horse"),
         role="owner",
     )
-    policy = Policy(
-        name="aggressive",
-        filtering_profile="aggressive",
-        enabled_categories=["advertising", "tracking"],
-        is_default=True,
-    )
-    db_session.add_all([admin, policy])
+    db_session.add(admin)
     db_session.commit()
     return admin
 
@@ -31,7 +25,7 @@ def _login(client):
 
 
 def test_redeem_creates_device_credential_and_peer(client, db_session):
-    _seed_admin_and_policy(db_session)
+    _seed_admin(db_session)
     csrf = _login(client)
 
     created = client.post(
@@ -66,7 +60,7 @@ def test_redeem_creates_device_credential_and_peer(client, db_session):
 
 
 def test_replay_and_duplicate_key_are_rejected(client, db_session):
-    _seed_admin_and_policy(db_session)
+    _seed_admin(db_session)
     csrf = _login(client)
     token = client.post(
         "/api/v1/admin/enrolment-tokens",

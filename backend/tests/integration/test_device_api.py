@@ -2,7 +2,6 @@ from nyota_control.db.models import (
     AdminUser,
     Device,
     DeviceCredential,
-    Policy,
 )
 from nyota_control.security import hash_password, hash_token, validate_wireguard_key
 
@@ -15,13 +14,7 @@ def _seed(db_session, credential="device-token"):
         password_hash=hash_password("correct horse"),
         role="owner",
     )
-    policy = Policy(
-        name="aggressive",
-        filtering_profile="aggressive",
-        enabled_categories=["advertising"],
-        is_default=True,
-    )
-    db_session.add_all([admin, policy])
+    db_session.add(admin)
     db_session.flush()
     device = Device(
         id="device-1",
@@ -29,7 +22,6 @@ def _seed(db_session, credential="device-token"):
         device_public_key=KEY,
         tunnel_address="10.66.0.2",
         status="active",
-        policy_id=policy.id,
     )
     db_session.add(device)
     db_session.add(
