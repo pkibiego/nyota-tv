@@ -25,4 +25,5 @@ def test_upgrade_empty_database_to_head(tmp_path):
         "audit_events",
         "device_heartbeats",
         "rate_limits",
+        "device_pairings",
     }.issubset(tables)

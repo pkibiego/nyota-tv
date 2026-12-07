@@ -102,6 +102,26 @@ class EnrolmentToken(Base):
     redeemed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
+class DevicePairing(Base):
+    __tablename__ = "device_pairings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    code: Mapped[str] = mapped_column(String(9), unique=True, index=True)
+    poll_token_hash: Mapped[str] = mapped_column(String(64), index=True)
+    display_name: Mapped[str] = mapped_column(String(64))
+    device_public_key: Mapped[str] = mapped_column(String(128))
+    app_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    android_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    approved_by_admin_id: Mapped[str | None] = mapped_column(
+        ForeignKey("admin_users.id"), nullable=True
+    )
+    denied_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 class Policy(Base):
     __tablename__ = "policies"
     __table_args__ = (
