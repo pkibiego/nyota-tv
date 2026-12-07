@@ -26,6 +26,10 @@ is delivered in the order below; this spec covers only sub-project 1.
 
 ## 1.1 Program-wide deployment naming
 
+**Android distribution:** sideloaded APK only, signed with a local release
+keystore. Do not add Google Play listings, Play App Signing, AAB publishing or
+Play Console workflows.
+
 All server-side components use a subdomain of `tands.co.ke`:
 
 - **Nyota Control API:** `https://nyota.tands.co.ke/api/v1`

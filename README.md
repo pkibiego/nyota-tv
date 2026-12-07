@@ -2,6 +2,7 @@
 
 A native Android TV launcher for Android 9 (API 28) and later, intended for
 sideload installation. Dark, minimal UI with a restrained gold star identity.
+Distribution is sideload-only; Nyota TV is not published on Google Play.
 
 The product adds DNS-only WireGuard protection (Nyota Protect), an AdGuard Home
 DNS resolver, a FastAPI management service (Nyota Control) and a private web
