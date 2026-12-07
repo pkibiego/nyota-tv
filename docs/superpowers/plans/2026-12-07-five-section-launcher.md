@@ -1880,7 +1880,11 @@ class AllAppsScreenView(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        addView(body, LinearLayout.LayoutParams(0, 0, 1f).apply { topMargin = dp(8) })
+        addView(body, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            0,
+            1f
+        ).apply { topMargin = dp(8) })
     }
 
     private fun render() {

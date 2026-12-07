@@ -6,6 +6,7 @@ import android.widget.GridLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,6 +48,21 @@ class AllAppsScreenTest {
                 assertTrue(count.text.toString().endsWith("apps"))
                 activity.findViewById<View>(R.id.filter_all).performClick()
                 assertTrue(grid.childCount > 0)
+            }
+        }
+    }
+
+    @Test
+    fun gridHasVisibleWidthAfterSelection() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.nav_all_apps).performClick()
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                val grid = activity.findViewById<GridLayout>(R.id.all_apps_grid)
+                assertTrue("grid must have a non-zero width", grid.width > 0)
+                assertTrue("grid must be visible", grid.isShown)
             }
         }
     }
