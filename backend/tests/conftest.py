@@ -2,6 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from nyota_control.config import Settings
+from nyota_control.db import models  # noqa: F401  (register all mappings)
+from nyota_control.db.base import Base
 from nyota_control.main import create_app
 
 
@@ -22,5 +24,6 @@ def app(settings):
 
 @pytest.fixture
 def client(app):
+    Base.metadata.create_all(app.state.engine)
     with TestClient(app) as test_client:
         yield test_client
