@@ -7,6 +7,8 @@ import subprocess
 import sys
 
 IFACE = "wg-nyota"
+NETWORK = ipaddress.ip_network("10.67.0.0/24")
+SERVER_IP = ipaddress.ip_address("10.67.0.1")
 
 
 def key(value):
@@ -21,8 +23,12 @@ def key(value):
 
 def addr(value):
     try:
-        ipaddress.ip_interface(value)
+        interface = ipaddress.ip_interface(value)
     except Exception:
+        raise SystemExit(64)
+    if interface.version != 4 or interface.network.prefixlen != 32:
+        raise SystemExit(64)
+    if interface.ip not in NETWORK or interface.ip == SERVER_IP:
         raise SystemExit(64)
     return value
 
@@ -33,11 +39,23 @@ if args[:1] == ["add"] and len(args) == 3:
 elif args[:1] == ["remove"] and len(args) == 2:
     command = ["/usr/bin/wg", "set", IFACE, "peer", key(args[1]), "remove"]
 elif args == ["list"]:
-    command = ["/usr/bin/wg", "show", IFACE, "dump"]
+    result = subprocess.run(
+        ["/usr/bin/wg", "show", IFACE, "dump"],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise SystemExit(1)
+    # The first dump line contains interface private-key material. Print only
+    # peer public keys, never the interface line.
+    for line in result.stdout.splitlines()[1:]:
+        columns = line.split("\t")
+        if columns and columns[0]:
+            print(columns[0])
+    raise SystemExit(0)
 else:
     raise SystemExit(64)
 
-try:
-    subprocess.run(command, check=True)
-except subprocess.CalledProcessError:
+result = subprocess.run(command, capture_output=True, text=True)
+if result.returncode != 0:
     raise SystemExit(1)

@@ -31,12 +31,7 @@ class HelperPeerManager:
 
     def list_peers(self) -> set[str]:
         output = self._run(["list"], capture=True)
-        peers = set()
-        for line in output.splitlines()[1:]:
-            columns = line.split("\t")
-            if columns and columns[0]:
-                peers.add(columns[0])
-        return peers
+        return {line.strip() for line in output.splitlines() if line.strip()}
 
     def reconcile(self, desired: dict[str, str]) -> None:
         live = self.list_peers()
