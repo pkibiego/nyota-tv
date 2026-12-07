@@ -109,3 +109,10 @@ All notable changes to this project are documented in this file.
   reconciliation, policies, audit, overview, AdGuard readiness and OpenAPI.
 - Backend runs locally with fake WireGuard/AdGuard adapters. No `production server`
   deployment was performed.
+- Admin UI: `cd backend && uv run pytest` — **40 tests passed, 0 failures**.
+  Added dark Jinja2/HTMX pages, TOTP MFA with 128-bit recovery codes and atomic
+  replay protection, owner/admin user management, allowlist/system APIs, and an
+  owner-only 24-hour query view. The query view is disabled by default and never
+  stores query rows in Nyota's database.
+- Distribution remains sideload-only; **no Google Play** configuration was
+  added.

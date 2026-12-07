@@ -16,6 +16,7 @@
   <p>Scan this QR in your authenticator app, or enter the secret manually:</p>
   <div class="qr">{{ enrollment.qr_svg | safe }}</div>
   <pre>{{ enrollment.secret }}</pre>
+  <p class="dim">{{ enrollment.uri }}</p>
   <form method="post" action="/admin/security/confirm">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label for="code">Code from the app</label>
@@ -29,6 +30,8 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="recovery_password">Current password</label>
       <input id="recovery_password" name="current_password" type="password" required>
+      <label for="recovery_code">Authenticator or recovery code</label>
+      <input id="recovery_code" name="code" required>
       <button type="submit">Regenerate recovery codes</button>
     </form>
     <form method="post" action="/admin/security/disable">

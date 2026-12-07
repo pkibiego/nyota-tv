@@ -42,6 +42,11 @@ reconciliation, policies, audit and health checks. It is developed and tested
 locally only; no `production server` deployment has been made. See
 [`backend/README.md`](backend/README.md).
 
+**Nyota Admin** is served at `/admin` with TOTP MFA, owner/admin user
+management, allowlists, system health and an owner-only opt-in 24-hour query
+view. Live AdGuard writes and query data remain scheduled for sub-project 4.
+Distribution remains sideload-only; no Google Play.
+
 Backend deployment, real WireGuard/DNS states, policy sync, the admin UI and
 release signing are later sub-projects in the approved roadmap.
 

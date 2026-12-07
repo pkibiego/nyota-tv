@@ -47,7 +47,10 @@ def login(
     db: Session = Depends(get_db),
 ) -> LoginResponse:
     settings = request.app.state.settings
-    key = rate_key(request.client.host if request.client else "unknown", payload.username)
+    key = rate_key(
+        request.client.host if request.client else "unknown",
+        payload.username.strip().lower(),
+    )
     try:
         check_rate_limit(db, "admin_login", key, parse_rate(settings.rate_limit_login))
     except RateLimitExceeded as error:

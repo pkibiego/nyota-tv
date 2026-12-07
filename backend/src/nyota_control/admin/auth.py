@@ -88,7 +88,7 @@ def login_submit(
         check_rate_limit(
             db,
             "admin_login",
-            rate_key(ip, username),
+            rate_key(ip, username.strip().lower()),
             parse_rate(settings.rate_limit_login),
         )
     except RateLimitExceeded:
@@ -142,6 +142,26 @@ def login_mfa(
     db: Session = Depends(get_db),
 ):
     settings = request.app.state.settings
+    ip = request.client.host if request.client else "unknown"
+    try:
+        check_rate_limit(
+            db,
+            "admin_mfa",
+            rate_key(ip),
+            parse_rate(settings.rate_limit_login),
+        )
+    except RateLimitExceeded:
+        return templates.TemplateResponse(
+            request,
+            "admin/login_mfa.html",
+            {
+                "request": request,
+                "challenge_token": challenge_token,
+                "next": _safe_next(next),
+                "error": "Too many attempts. Try again later.",
+            },
+            status_code=429,
+        )
     try:
         challenge = find_challenge(db, challenge_token)
     except MfaError:
@@ -248,6 +268,13 @@ def security_enroll(
     db: Session = Depends(get_db),
 ):
     settings = request.app.state.settings
+    if context.user.mfa_enabled:
+        return templates.TemplateResponse(
+            request,
+            "admin/security.html",
+            _context(request, context.user, context.session, enrollment=None, recovery_codes=None, error="MFA is already enabled. Disable it before enrolling again."),
+            status_code=400,
+        )
     import segno
 
     secret, uri = start_enrollment(db, context.user, settings)
@@ -321,14 +348,19 @@ def security_disable(
 def security_recovery_codes(
     request: Request,
     current_password: str = Form(...),
+    code: str = Form(...),
     context: AdminContext = Depends(require_form_csrf),
     db: Session = Depends(get_db),
 ):
-    if not verify_password(current_password, context.user.password_hash):
+    settings = request.app.state.settings
+    if not verify_password(current_password, context.user.password_hash) or not (
+        verify_totp(db, context.user, code, settings)
+        or consume_recovery_code(db, context.user, code)
+    ):
         return templates.TemplateResponse(
             request,
             "admin/security.html",
-            _context(request, context.user, context.session, enrollment=None, recovery_codes=None, error="Password is incorrect"),
+            _context(request, context.user, context.session, enrollment=None, recovery_codes=None, error="Password or code is incorrect"),
             status_code=400,
         )
     codes = generate_recovery_codes(db, context.user)
