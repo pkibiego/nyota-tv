@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+DEST=<backup-dir>
+PASS=<backup-passphrase-file>
+DB=<data-dir>/nyota.db
+mkdir -p "$DEST"
+chmod 0700 "$DEST"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+sqlite3 "$DB" ".backup $tmp/nyota.db"
+cp <adguard-config-dir>/AdGuardHome.yaml "$tmp/AdGuardHome.yaml"
+cp <wireguard-config> "$tmp/wg-nyota.conf"
+cp <config-dir>/nyota.env "$tmp/nyota.env"
+tar -czf "$tmp/backup.tar.gz" -C "$tmp" nyota.db AdGuardHome.yaml wg-nyota.conf nyota.env
+ts=$(date -u +%Y%m%dT%H%M%SZ)
+gpg --batch --yes --symmetric --cipher-algo AES256 \
+  --passphrase-file "$PASS" \
+  -o "$DEST/nyota-$ts.tar.gz.gpg" "$tmp/backup.tar.gz"
+chmod 0600 "$DEST/nyota-$ts.tar.gz.gpg"
+find "$DEST" -type f -mtime +14 -delete

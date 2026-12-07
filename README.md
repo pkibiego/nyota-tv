@@ -38,17 +38,21 @@ running Android 9 (API 28)**:
 **Nyota Control backend** (sub-project 2) lives in `backend/` and includes the
 FastAPI API, SQLite model and migrations, admin sessions/CSRF, one-time
 enrolment, device credentials, heartbeat/revocation, WireGuard peer
-reconciliation, policies, audit and health checks. It is developed and tested
-locally only; no `production server` deployment has been made. See
-[`backend/README.md`](backend/README.md).
+reconciliation, policies, audit and health checks. It is deployed on
+`production server` on the dedicated `wg-nyota` interface. See
+[`backend/README.md`](backend/README.md) and the
+[`production server runbook`](backend/deploy/production-runbook.md).
 
-**Nyota Admin** is served at `/admin` with TOTP MFA, owner/admin user
-management, allowlists, system health and an owner-only opt-in 24-hour query
-view. Live AdGuard writes and query data remain scheduled for sub-project 4.
-Distribution remains sideload-only; no Google Play.
+**Nyota Admin** is served at `https://admin.nyota.tands.co.ke/admin` with TOTP
+MFA, owner/admin user management, allowlists, system health and an owner-only
+opt-in 24-hour query view. Admin access is restricted to Tailscale; the public
+API is `https://nyota.tands.co.ke/api/v1`. A separate Nyota AdGuard instance
+handles DNS filtering; the existing `wg0` and AdGuard services were not
+modified. Distribution remains sideload-only; no Google Play.
 
-Backend deployment, real WireGuard/DNS states, policy sync, the admin UI and
-release signing are later sub-projects in the approved roadmap.
+Real WireGuard/DNS states in the launcher, policy sync and release signing are
+later sub-projects in the approved roadmap. The Android app does not yet use the
+deployed API.
 
 ## Requirements
 

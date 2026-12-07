@@ -1,19 +1,25 @@
 # Deployment notes
 
-This is an additive deployment example. Do not deploy it over an existing
-service without inspecting `production server` first.
+The live `production server` deployment is documented in
+[`production-runbook.md`](production-runbook.md). Read it first.
+
+This directory is an additive reference. Do not deploy it over an existing
+service without inspecting the server first.
 
 1. Read-only inspect existing services, ports, reverse-proxy configuration,
    WireGuard interfaces and firewall rules.
 2. Choose an unused WireGuard interface (default `wg-nyota`) and UDP port
    (default 51821). Never touch `wg0` or another existing interface.
-3. Create a dedicated `nyota-control` service user and `<data-dir>`.
+3. Create dedicated service users and directories for Nyota Control and Nyota
+   AdGuard.
 4. Install the API under `<install-dir>`, run Alembic, seed policies and
-   create the owner account via the CLI.
-5. Add the Caddy site block additively; do not replace the existing Caddyfile.
-6. Keep AdGuard Home's admin UI private.
-7. Back up the SQLite database and WireGuard server configuration, and document
-   a rollback path.
+   create the owner account.
+5. Add the nginx site additively; do not replace existing sites. The Caddy
+   example is an alternative for a server that uses Caddy.
+6. Keep AdGuard Home's admin UI private. The live deployment uses an isolated
+   AdGuard instance, not the existing public DNS instance.
+7. Back up the SQLite database, AdGuard configuration and WireGuard server
+   configuration with encryption, and document the rollback path.
 
-The API binds to `127.0.0.1:8000`; Caddy terminates TLS for
-`nyota.tands.co.ke`.
+The API binds to `127.0.0.1:8001`; nginx terminates TLS for
+`nyota.tands.co.ke` and `admin.nyota.tands.co.ke`.

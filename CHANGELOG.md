@@ -116,3 +116,17 @@ All notable changes to this project are documented in this file.
   stores query rows in Nyota's database.
 - Distribution remains sideload-only; **no Google Play** configuration was
   added.
+- Deployed Nyota Control and Nyota Admin on `production server` without modifying the
+  existing `wg0`, AdGuard Home, nginx sites or Docker services.
+- Added a dedicated `wg-nyota` interface on UDP 51821, `10.67.0.0/24`, with
+  DNAT of DNS port 53 to an isolated AdGuard instance on
+  `10.67.0.1:15353`.
+- Added `https://nyota.tands.co.ke` (public API) and
+  `https://admin.nyota.tands.co.ke/admin` (Tailscale-only) with a Cloudflare
+  A record and Let’s Encrypt certificate.
+- Added live AdGuard health/statistics/allowlist/query-log support, a
+  validated root-owned WireGuard helper, root-only systemd units and daily
+  encrypted backups.
+- Verified a WireGuard handshake, UDP and TCP DNS, blocked-domain filtering,
+  public/private admin boundaries, owner login/password change, live allowlist
+  apply, query-log access and encrypted backup creation.

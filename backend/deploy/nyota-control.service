@@ -1,7 +1,7 @@
 [Unit]
 Description=Nyota Control API
-After=network-online.target
-Wants=network-online.target
+After=network-online.target wg-quick@wg-nyota.service nyota-adguard.service
+Wants=network-online.target wg-quick@wg-nyota.service nyota-adguard.service
 
 [Service]
 Type=simple
@@ -9,10 +9,11 @@ User=nyota-control
 Group=nyota-control
 WorkingDirectory=<install-dir>
 EnvironmentFile=<config-dir>/nyota.env
-ExecStart=<install-dir>/.venv/bin/uvicorn nyota_control.main:app --host 127.0.0.1 --port 8000 --proxy-headers
+ExecStart=<install-dir>/.venv/bin/uvicorn nyota_control.main:app --host 127.0.0.1 --port 8001 --proxy-headers
 Restart=on-failure
 RestartSec=3
-NoNewPrivileges=true
+# Do not set NoNewPrivileges: the service uses a narrow sudo rule for the
+# root-owned /usr/local/libexec/nyota-wg-helper.
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true

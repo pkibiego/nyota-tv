@@ -45,6 +45,12 @@ it invalidates enrolled TOTP secrets.
 The admin UI is enabled on the same app; open <http://127.0.0.1:8000/admin>
 after creating the owner account.
 
+The production deployment on `production server` is documented in
+[`deploy/production-runbook.md`](deploy/production-runbook.md): public API at
+`https://nyota.tands.co.ke`, Tailscale-only admin at
+`https://admin.nyota.tands.co.ke/admin`, dedicated `wg-nyota`, and an isolated
+AdGuard instance. Existing `wg0`, AdGuard and nginx sites are untouched.
+
 ## Production
 
 Deployment is intentionally not performed by this sub-project. Read

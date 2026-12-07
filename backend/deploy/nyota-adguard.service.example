@@ -1,0 +1,20 @@
+[Unit]
+Description=Nyota AdGuard Home DNS
+After=wg-quick@wg-nyota.service network-online.target
+Wants=wg-quick@wg-nyota.service network-online.target
+
+[Service]
+Type=simple
+User=nyota-adguard
+Group=nyota-adguard
+ExecStart=<adguard-install-dir>/AdGuardHome -c <adguard-config-dir>/AdGuardHome.yaml -w <adguard-data-dir>
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=<adguard-data-dir> <adguard-config-dir>
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

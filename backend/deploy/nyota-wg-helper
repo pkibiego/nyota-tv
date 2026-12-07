@@ -1,0 +1,43 @@
+#!/usr/bin/python3
+"""Root-owned, argument-validating helper for the dedicated wg-nyota interface."""
+
+import base64
+import ipaddress
+import subprocess
+import sys
+
+IFACE = "wg-nyota"
+
+
+def key(value):
+    try:
+        raw = base64.b64decode(value, validate=True)
+    except Exception:
+        raise SystemExit(64)
+    if len(raw) != 32:
+        raise SystemExit(64)
+    return value
+
+
+def addr(value):
+    try:
+        ipaddress.ip_interface(value)
+    except Exception:
+        raise SystemExit(64)
+    return value
+
+
+args = sys.argv[1:]
+if args[:1] == ["add"] and len(args) == 3:
+    command = ["/usr/bin/wg", "set", IFACE, "peer", key(args[1]), "allowed-ips", addr(args[2])]
+elif args[:1] == ["remove"] and len(args) == 2:
+    command = ["/usr/bin/wg", "set", IFACE, "peer", key(args[1]), "remove"]
+elif args == ["list"]:
+    command = ["/usr/bin/wg", "show", IFACE, "dump"]
+else:
+    raise SystemExit(64)
+
+try:
+    subprocess.run(command, check=True)
+except subprocess.CalledProcessError:
+    raise SystemExit(1)
