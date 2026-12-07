@@ -40,6 +40,15 @@ private and are not exposed on a public subdomain. The Android client will use
 `https://nyota.tands.co.ke` as its API base URL and `nyota.tands.co.ke:51820`
 as its tunnel endpoint when those sub-projects are implemented.
 
+**Coexistence with production server:** an existing server on `production server` may already
+run production services. Nyota's server components are supplementary and must
+not stop, replace, reconfigure, or interfere with existing services, sites,
+databases, firewall rules, reverse-proxy configuration, or certificate
+management. Deployment must use additive, isolated resources: separate
+systemd units, service users, directories, ports/sockets, and reverse-proxy
+site blocks. The existing server state must be inspected and documented before
+any change, and a rollback path must exist for every Nyota-specific change.
+
 ## 2. Goals
 
 1. Replace the single home screen with a D-pad-first five-section launcher.
