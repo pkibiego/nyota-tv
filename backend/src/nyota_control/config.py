@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     rate_limit_login: str = "5/15m"
     rate_limit_enrol: str = "10/15m"
     rate_limit_heartbeat: str = "120/m"
+    rate_limit_pair_request: str = "10/15m"
+    rate_limit_pair_status: str = "120/m"
     allowed_hosts: str = "nyota.tands.co.ke,localhost,127.0.0.1,testserver"
 
     @property
