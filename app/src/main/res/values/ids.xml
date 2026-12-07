@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="favorites_grid" type="id" />
+    <item name="apps_grid" type="id" />
+    <item name="app_count" type="id" />
+    <item name="refresh_button" type="id" />
+</resources>

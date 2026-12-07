@@ -13,6 +13,11 @@ All notable changes to this project are documented in this file.
 - Added `.gitignore` for Gradle, Android Studio, local SDK configuration and
   build artefacts.
 - Added repository build, test and sideload instructions to `README.md`.
+- Added stable view IDs for the favourites grid, apps grid, app count and
+  refresh button.
+- Added instrumentation tests for home rendering, favourites persistence
+  (non-destructive, restores existing preferences) and Leanback app discovery.
+- Added AndroidX Test dependencies and documented the connected-test command.
 
 ### Changed
 
@@ -52,11 +57,16 @@ All notable changes to this project are documented in this file.
 - `./gradlew :app:assembleDebug` — success; produced
   `app/build/outputs/apk/debug/app-debug.apk`.
 - `./gradlew :app:testDebugUnitTest` — success.
-- Installed and exercised on a Mi TV Stick (1080p, Android TV) over ADB:
+- Installed and exercised on a Mi TV Stick (1080p, Android TV, Android 9 /
+  API 28) over ADB:
   - HOME chooser offers Nyota TV; activity launches.
   - 6 Leanback apps discovered and rendered.
   - D-pad focus reaches the Refresh button and app tiles; the grid scrolls.
   - MENU toggles a favourite; the favourites row updates correctly.
+- `./gradlew :app:connectedDebugAndroidTest` — 3 tests passed on the stick.
+- Launching an app from a tile is still to be re-verified after the USB
+  connection dropped; the APK was uninstalled by the connected test run and
+  must be reinstalled when the device is reconnected.
 - The five-section navigation, Protection, Quick Settings and System Settings
   screens are not implemented in Stage 1; only the home/favourites/apps screen
   exists.

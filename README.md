@@ -19,15 +19,18 @@ continuation brief.
 Stage 1 has been imported and verified on Linux:
 
 - Debug APK builds successfully with the included Gradle wrapper.
-- The unit test task passes.
-- Installed and exercised on a **Mi TV Stick** (1080p Android TV) over ADB:
-  HOME chooser, app discovery, D-pad focus, grid scrolling and MENU-to-favourite
-  all work.
+- Unit and instrumentation tests pass on a **Mi TV Stick running Android 9
+  (API 28)**:
+  - `:app:testDebugUnitTest` — 1 unit test.
+  - `:app:connectedDebugAndroidTest` — 3 instrumentation tests covering home
+    rendering, favourites persistence and Leanback app discovery.
+- Installed and exercised on the stick over ADB: HOME chooser, app discovery,
+  D-pad focus, grid scrolling and MENU-to-favourite all work.
 - Stage 1 has only the home/favourites/all-apps screen. The five-section
   navigation, Protection, Quick Settings and System Settings screens described
   in the handoff are **not implemented yet**.
-- Two layout defects and one compile error in the supplied source were fixed
-  (see `CHANGELOG.md`).
+- Layout defects and one compile error in the supplied source were fixed (see
+  `CHANGELOG.md`).
 
 ## Requirements
 
@@ -51,7 +54,11 @@ Android Studio creates this file automatically when the project is opened.
 export JAVA_HOME=/path/to/jdk-17
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
+./gradlew :app:connectedDebugAndroidTest   # requires a connected device
 ```
+
+Note: `connectedDebugAndroidTest` installs the app, runs the tests, and then
+uninstalls both the app and test APK. Reinstall the debug APK afterwards.
 
 The debug APK is written to:
 

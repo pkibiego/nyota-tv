@@ -93,7 +93,9 @@ class MainActivity : android.app.Activity() {
         favHeadingParams.topMargin = dp(14)
         root.addView(favHeading, favHeadingParams)
 
-        favoritesGrid = createGrid(columns)
+        favoritesGrid = createGrid(columns).apply {
+            id = R.id.favorites_grid
+        }
         root.addView(favoritesGrid)
 
         val appsHeader = LinearLayout(this).apply {
@@ -104,12 +106,14 @@ class MainActivity : android.app.Activity() {
         appsHeader.addView(appsHeading, LinearLayout.LayoutParams(0, dp(36), 1f))
 
         appCount = TextView(this).apply {
+            id = R.id.app_count
             textSize = 12f
             setTextColor(getColor(R.color.nyota_text_muted))
         }
         appsHeader.addView(appCount)
 
         val refresh = Button(this).apply {
+            id = R.id.refresh_button
             text = "Refresh"
             textSize = 12f
             isFocusable = true
@@ -130,7 +134,9 @@ class MainActivity : android.app.Activity() {
             isFillViewport = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         }
-        appsGrid = createGrid(columns)
+        appsGrid = createGrid(columns).apply {
+            id = R.id.apps_grid
+        }
         scroll.addView(appsGrid)
         root.addView(
             scroll,
