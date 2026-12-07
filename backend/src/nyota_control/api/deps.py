@@ -1,12 +1,13 @@
 from dataclasses import dataclass
 
 from fastapi import Depends, HTTPException, Request, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from nyota_control.db.base import utcnow
-from nyota_control.db.models import AdminSession, AdminUser
+from nyota_control.db.models import AdminSession, AdminUser, Device, DeviceCredential
 from nyota_control.db.session import get_db
-from nyota_control.security import constant_time_equal
+from nyota_control.security import constant_time_equal, hash_token
 from nyota_control.services.auth import find_session
 
 SESSION_COOKIE = "nyota_session"
@@ -17,6 +18,12 @@ CSRF_HEADER = "X-CSRF-Token"
 class AdminContext:
     user: AdminUser
     session: AdminSession
+
+
+@dataclass(frozen=True)
+class DeviceContext:
+    device: Device
+    credential: DeviceCredential
 
 
 def get_current_admin(
@@ -48,3 +55,34 @@ def require_csrf(
     if not provided or not constant_time_equal(provided, context.session.csrf_token):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid CSRF token")
     return context
+
+
+def get_current_device(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> DeviceContext:
+    header = request.headers.get("Authorization", "")
+    scheme, _, token = header.partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    credential = db.scalar(
+        select(DeviceCredential).where(
+            DeviceCredential.credential_hash == hash_token(token)
+        )
+    )
+    now = utcnow()
+    if (
+        credential is None
+        or credential.revoked_at is not None
+        or (credential.expires_at is not None and credential.expires_at <= now)
+    ):
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    device = db.get(Device, credential.device_id)
+    if device is None or device.status == "revoked" or device.revoked_at is not None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    credential.last_used_at = now
+    db.commit()
+    return DeviceContext(device=device, credential=credential)

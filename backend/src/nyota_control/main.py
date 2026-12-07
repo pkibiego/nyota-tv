@@ -4,7 +4,9 @@ from fastapi import FastAPI
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from nyota_control.api.admin.auth import router as admin_auth_router
+from nyota_control.api.admin.devices import router as admin_devices_router
 from nyota_control.api.admin.tokens import router as admin_tokens_router
+from nyota_control.api.device import router as device_router
 from nyota_control.api.enrolment import router as enrolment_router
 from nyota_control.api.health import router as health_router
 from nyota_control.config import Settings, get_settings
@@ -32,6 +34,8 @@ def create_app(settings: Settings | None = None, peer_manager=None) -> FastAPI:
     app.include_router(admin_auth_router, prefix="/api/v1")
     app.include_router(enrolment_router, prefix="/api/v1")
     app.include_router(admin_tokens_router, prefix="/api/v1")
+    app.include_router(device_router, prefix="/api/v1")
+    app.include_router(admin_devices_router, prefix="/api/v1")
     return app
 
 
