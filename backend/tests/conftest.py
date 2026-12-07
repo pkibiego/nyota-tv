@@ -1,0 +1,26 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from nyota_control.config import Settings
+from nyota_control.main import create_app
+
+
+@pytest.fixture
+def settings(tmp_path):
+    return Settings(
+        env="test",
+        database_url=f"sqlite+pysqlite:///{tmp_path / 'nyota.db'}",
+        cookie_secure=False,
+        wg_server_public_key="test-server-public-key",
+    )
+
+
+@pytest.fixture
+def app(settings):
+    return create_app(settings)
+
+
+@pytest.fixture
+def client(app):
+    with TestClient(app) as test_client:
+        yield test_client

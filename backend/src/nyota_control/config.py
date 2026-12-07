@@ -1,0 +1,37 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="NYOTA_",
+        env_file=".env",
+        extra="ignore",
+    )
+
+    env: str = "development"
+    database_url: str = "sqlite+pysqlite:///./nyota.db"
+    public_base_url: str = "https://nyota.tands.co.ke"
+    tunnel_subnet: str = "10.66.0.0/24"
+    server_tunnel_ip: str = "10.66.0.1"
+    wg_interface: str = "wg-nyota"
+    wg_endpoint: str = "nyota.tands.co.ke:51821"
+    wg_server_public_key: str = ""
+    dns_address: str = "10.66.0.1"
+    session_ttl_minutes: int = 720
+    cookie_secure: bool = True
+    adguard_url: str = "http://127.0.0.1:3000"
+    rate_limit_login: str = "5/15m"
+    rate_limit_enrol: str = "10/15m"
+    rate_limit_heartbeat: str = "120/m"
+    allowed_hosts: str = "nyota.tands.co.ke,localhost,127.0.0.1,testserver"
+
+    @property
+    def trusted_hosts(self) -> list[str]:
+        return [host.strip() for host in self.allowed_hosts.split(",") if host.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
