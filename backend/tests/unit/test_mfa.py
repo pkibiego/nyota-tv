@@ -38,8 +38,8 @@ def test_totp_enrollment_and_replay(db_session):
     admin.last_totp_step = 0
     db_session.commit()
     first_code = pyotp.TOTP(secret).now()
-    assert verify_totp(admin, first_code, _settings()) is True
-    assert verify_totp(admin, first_code, _settings()) is False
+    assert verify_totp(db_session, admin, first_code, _settings()) is True
+    assert verify_totp(db_session, admin, first_code, _settings()) is False
 
 
 def test_recovery_code_is_single_use(db_session):

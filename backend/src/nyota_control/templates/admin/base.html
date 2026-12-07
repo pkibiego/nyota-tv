@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"allowEval": false}'>
+  <title>{% block title %}Nyota Admin{% endblock %}</title>
+  <link rel="stylesheet" href="/admin/static/admin.css">
+  <script src="/admin/static/htmx.min.js" defer></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">✦ Nyota Admin</div>
+    <a class="nav-link {{ 'active' if request.url.path == '/admin' else '' }}" href="/admin">Overview</a>
+    <a class="nav-link {{ 'active' if request.url.path.startswith('/admin/devices') else '' }}" href="/admin/devices">Devices</a>
+    <a class="nav-link {{ 'active' if request.url.path.startswith('/admin/tokens') else '' }}" href="/admin/tokens">Enrolment tokens</a>
+    <a class="nav-link {{ 'active' if request.url.path.startswith('/admin/policies') else '' }}" href="/admin/policies">Policies</a>
+    <a class="nav-link {{ 'active' if request.url.path.startswith('/admin/allowlist') else '' }}" href="/admin/allowlist">Allowlist</a>
+    <a class="nav-link {{ 'active' if request.url.path.startswith('/admin/system') else '' }}" href="/admin/system">System</a>
+    <a class="nav-link {{ 'active' if request.url.path.startswith('/admin/audit') else '' }}" href="/admin/audit">Audit</a>
+    <a class="nav-link {{ 'active' if request.url.path.startswith('/admin/security') else '' }}" href="/admin/security">Security</a>
+    {% if user.role == 'owner' %}
+    <a class="nav-link {{ 'active' if request.url.path.startswith('/admin/users') else '' }}" href="/admin/users">Admin users</a>
+    <a class="nav-link {{ 'active' if request.url.path.startswith('/admin/query-log') else '' }}" href="/admin/query-log">Query log</a>
+    {% endif %}
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="spacer"></div>
+      <span class="muted">{{ user.username }} · {{ user.role }}</span>
+      <form method="post" action="/admin/logout" style="display:inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">Sign out</button>
+      </form>
+    </header>
+    <main class="content">
+      {% if request.query_params.get('notice') %}<p class="notice">{{ request.query_params.get('notice') }}</p>{% endif %}
+      {% if request.query_params.get('error') %}<p class="error">{{ request.query_params.get('error') }}</p>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+</body>
+</html>

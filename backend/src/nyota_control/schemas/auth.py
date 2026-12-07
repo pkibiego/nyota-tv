@@ -22,4 +22,4 @@ class LoginResponse(BaseModel):
 
 class MfaVerifyRequest(BaseModel):
     challenge_token: str = Field(min_length=20, max_length=128)
-    code: str = Field(min_length=4, max_length=32)
+    code: str = Field(min_length=4, max_length=64)

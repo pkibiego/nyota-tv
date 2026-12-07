@@ -137,7 +137,7 @@ def verify_mfa(
     if user is None or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
-    valid = verify_totp(user, payload.code, settings) or consume_recovery_code(
+    valid = verify_totp(db, user, payload.code, settings) or consume_recovery_code(
         db, user, payload.code
     )
     if not valid:

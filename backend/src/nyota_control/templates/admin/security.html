@@ -1,0 +1,51 @@
+{% extends "admin/base.html" %}
+{% block title %}Security · Nyota Admin{% endblock %}
+{% block content %}
+<h1>Security</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<div class="card">
+  <h2>Authenticator app</h2>
+  <p class="muted">Status: <span class="pill {{ 'ok' if user.mfa_enabled else 'warn' }}">{{ 'Enabled' if user.mfa_enabled else 'Not enabled' }}</span></p>
+  {% if not user.mfa_enabled and not enrollment %}
+  <form method="post" action="/admin/security/enroll">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="primary" type="submit">Set up authenticator</button>
+  </form>
+  {% endif %}
+  {% if enrollment %}
+  <p>Scan this QR in your authenticator app, or enter the secret manually:</p>
+  <div class="qr">{{ enrollment.qr_svg | safe }}</div>
+  <pre>{{ enrollment.secret }}</pre>
+  <form method="post" action="/admin/security/confirm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="code">Code from the app</label>
+    <input id="code" name="code" required>
+    <button class="primary" type="submit">Enable MFA</button>
+  </form>
+  {% endif %}
+  {% if user.mfa_enabled %}
+  <div class="actions">
+    <form method="post" action="/admin/security/recovery-codes">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="recovery_password">Current password</label>
+      <input id="recovery_password" name="current_password" type="password" required>
+      <button type="submit">Regenerate recovery codes</button>
+    </form>
+    <form method="post" action="/admin/security/disable">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="disable_password">Current password</label>
+      <input id="disable_password" name="current_password" type="password" required>
+      <label for="disable_code">Authenticator or recovery code</label>
+      <input id="disable_code" name="code" required>
+      <button class="danger" type="submit">Disable MFA</button>
+    </form>
+  </div>
+  {% endif %}
+  {% if recovery_codes %}
+  <h2>Recovery codes</h2>
+  <p class="error">Store these now. They are shown once.</p>
+  <pre>{% for code in recovery_codes %}{{ code }}
+{% endfor %}</pre>
+  {% endif %}
+</div>
+{% endblock %}

@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import pyotp
 from cryptography.fernet import Fernet, InvalidToken
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from nyota_control.config import Settings
@@ -41,16 +41,28 @@ def _current_step() -> int:
     return int(time.time() // 30)
 
 
-def verify_totp(admin: AdminUser, code: str, settings: Settings) -> bool:
+def verify_totp(
+    session: Session,
+    admin: AdminUser,
+    code: str,
+    settings: Settings,
+) -> bool:
     if not admin.totp_secret_encrypted:
         return False
     secret = decrypt_secret(admin.totp_secret_encrypted, settings)
     if not pyotp.TOTP(secret).verify(code.strip(), valid_window=1):
         return False
     step = _current_step()
-    if step <= admin.last_totp_step:
+    result = session.execute(
+        update(AdminUser)
+        .where(AdminUser.id == admin.id, AdminUser.last_totp_step < step)
+        .values(last_totp_step=step)
+    )
+    if result.rowcount != 1:
+        session.rollback()
         return False
     admin.last_totp_step = step
+    session.commit()
     return True
 
 
@@ -58,7 +70,8 @@ def generate_recovery_codes(session: Session, admin: AdminUser, count: int = 10)
     session.execute(delete(MfaRecoveryCode).where(MfaRecoveryCode.admin_user_id == admin.id))
     plaintext = []
     for _ in range(count):
-        code = f"{secrets.token_hex(2)}-{secrets.token_hex(3)}"
+        raw = secrets.token_hex(16)
+        code = "-".join(raw[index:index + 8] for index in range(0, 32, 8))
         plaintext.append(code)
         session.add(MfaRecoveryCode(admin_user_id=admin.id, code_hash=hash_token(code)))
     session.commit()
@@ -66,16 +79,18 @@ def generate_recovery_codes(session: Session, admin: AdminUser, count: int = 10)
 
 
 def consume_recovery_code(session: Session, admin: AdminUser, code: str) -> bool:
-    row = session.scalar(
-        select(MfaRecoveryCode).where(
+    result = session.execute(
+        update(MfaRecoveryCode)
+        .where(
             MfaRecoveryCode.admin_user_id == admin.id,
             MfaRecoveryCode.code_hash == hash_token(code.strip().lower()),
             MfaRecoveryCode.used_at.is_(None),
         )
+        .values(used_at=utcnow())
     )
-    if row is None:
+    if result.rowcount != 1:
+        session.rollback()
         return False
-    row.used_at = utcnow()
     session.commit()
     return True
 
