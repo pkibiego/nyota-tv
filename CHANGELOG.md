@@ -63,10 +63,11 @@ All notable changes to this project are documented in this file.
   - 6 Leanback apps discovered and rendered.
   - D-pad focus reaches the Refresh button and app tiles; the grid scrolls.
   - MENU toggles a favourite; the favourites row updates correctly.
+  - Launching YouTube from its tile opened `com.google.android.youtube.tv`;
+    Back returned to Nyota TV.
 - `./gradlew :app:connectedDebugAndroidTest` — 3 tests passed on the stick.
-- Launching an app from a tile is still to be re-verified after the USB
-  connection dropped; the APK was uninstalled by the connected test run and
-  must be reinstalled when the device is reconnected.
+  The connected-test task uninstalls the app afterwards; reinstall the debug
+  APK to continue using it.
 - The five-section navigation, Protection, Quick Settings and System Settings
   screens are not implemented in Stage 1; only the home/favourites/apps screen
   exists.

@@ -25,7 +25,8 @@ Stage 1 has been imported and verified on Linux:
   - `:app:connectedDebugAndroidTest` — 3 instrumentation tests covering home
     rendering, favourites persistence and Leanback app discovery.
 - Installed and exercised on the stick over ADB: HOME chooser, app discovery,
-  D-pad focus, grid scrolling and MENU-to-favourite all work.
+  D-pad focus, grid scrolling, MENU-to-favourite and launching an app from a
+  tile all work (YouTube launched; Back returned to Nyota TV).
 - Stage 1 has only the home/favourites/all-apps screen. The five-section
   navigation, Protection, Quick Settings and System Settings screens described
   in the handoff are **not implemented yet**.
