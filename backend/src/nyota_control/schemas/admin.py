@@ -3,6 +3,38 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 
+class AdminUserResponse(BaseModel):
+    id: str
+    username: str
+    role: str
+    is_active: bool
+    mfa_enabled: bool
+    must_change_password: bool
+    created_at: datetime
+    last_login_at: datetime | None
+
+
+class AdminUserCreateRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    role: str = Field(pattern="^(owner|admin)$")
+
+
+class AdminUserUpdateRequest(BaseModel):
+    username: str | None = Field(default=None, min_length=1, max_length=64)
+    role: str | None = Field(default=None, pattern="^(owner|admin)$")
+    is_active: bool | None = None
+
+
+class TemporaryPasswordResponse(BaseModel):
+    user: AdminUserResponse
+    temporary_password: str
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=12, max_length=256)
+
+
 class PolicyResponse(BaseModel):
     id: str
     name: str

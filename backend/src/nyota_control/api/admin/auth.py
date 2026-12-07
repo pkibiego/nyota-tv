@@ -10,6 +10,7 @@ from nyota_control.api.deps import (
 from nyota_control.db.base import utcnow
 from nyota_control.db.models import AdminUser
 from nyota_control.db.session import get_db
+from nyota_control.schemas.admin import ChangePasswordRequest
 from nyota_control.schemas.auth import (
     LoginRequest,
     LoginResponse,
@@ -17,6 +18,7 @@ from nyota_control.schemas.auth import (
     UserResponse,
 )
 from nyota_control.security import rate_key
+from nyota_control.services.admin_users import AdminUserError, change_own_password
 from nyota_control.services.audit import record_audit
 from nyota_control.services.auth import authenticate, create_session
 from nyota_control.services.mfa import (
@@ -183,6 +185,25 @@ def me(context: AdminContext = Depends(get_current_admin)) -> LoginResponse:
             must_change_password=context.user.must_change_password,
         ),
     )
+
+
+@router.post("/me/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    payload: ChangePasswordRequest,
+    context: AdminContext = Depends(require_csrf),
+    db: Session = Depends(get_db),
+) -> Response:
+    try:
+        change_own_password(
+            db,
+            context.user,
+            payload.current_password,
+            payload.new_password,
+            context.session.id,
+        )
+    except AdminUserError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)

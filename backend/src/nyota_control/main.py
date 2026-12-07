@@ -12,6 +12,7 @@ from nyota_control.api.admin.ops import router as admin_ops_router
 from nyota_control.api.admin.overview import router as admin_overview_router
 from nyota_control.api.admin.policies import router as admin_policies_router
 from nyota_control.api.admin.tokens import router as admin_tokens_router
+from nyota_control.api.admin.users import router as admin_users_router
 from nyota_control.api.device import router as device_router
 from nyota_control.api.enrolment import router as enrolment_router
 from nyota_control.api.health import router as health_router
@@ -71,6 +72,7 @@ def create_app(
     app.include_router(admin_auth_router, prefix="/api/v1")
     app.include_router(enrolment_router, prefix="/api/v1")
     app.include_router(admin_tokens_router, prefix="/api/v1")
+    app.include_router(admin_users_router, prefix="/api/v1")
     app.include_router(device_router, prefix="/api/v1")
     app.include_router(admin_devices_router, prefix="/api/v1")
     app.include_router(admin_ops_router, prefix="/api/v1")

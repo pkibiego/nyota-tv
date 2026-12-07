@@ -47,6 +47,12 @@ def get_current_admin(
     return AdminContext(user=user, session=record)
 
 
+def require_owner(context: AdminContext = Depends(get_current_admin)) -> AdminContext:
+    if context.user.role != "owner":
+        raise HTTPException(status_code=403, detail="Owner role required")
+    return context
+
+
 def require_csrf(
     request: Request,
     context: AdminContext = Depends(get_current_admin),
