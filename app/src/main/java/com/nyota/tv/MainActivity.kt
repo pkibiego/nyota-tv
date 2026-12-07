@@ -43,7 +43,7 @@ class MainActivity : android.app.Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.nyota_wallpaper)
-            setPadding(dp(42), dp(24), dp(42), dp(24))
+            setPadding(dp(42), dp(20), dp(42), dp(20))
         }
 
         val header = LinearLayout(this).apply {
@@ -78,7 +78,7 @@ class MainActivity : android.app.Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
-        titleParams.topMargin = dp(22)
+        titleParams.topMargin = dp(10)
         root.addView(title, titleParams)
 
         val subtitle = TextView(this).apply {
@@ -90,7 +90,7 @@ class MainActivity : android.app.Activity() {
 
         val favHeading = sectionHeading("Favourites")
         val favHeadingParams = LinearLayout.LayoutParams(-1, dp(30))
-        favHeadingParams.topMargin = dp(24)
+        favHeadingParams.topMargin = dp(14)
         root.addView(favHeading, favHeadingParams)
 
         favoritesGrid = createGrid(columns)
@@ -123,7 +123,7 @@ class MainActivity : android.app.Activity() {
         appsHeader.addView(refresh, refreshParams)
 
         val appsHeaderParams = LinearLayout.LayoutParams(-1, dp(44))
-        appsHeaderParams.topMargin = dp(14)
+        appsHeaderParams.topMargin = dp(8)
         root.addView(appsHeader, appsHeaderParams)
 
         val scroll = ScrollView(this).apply {

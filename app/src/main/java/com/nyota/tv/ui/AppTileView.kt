@@ -2,10 +2,12 @@ package com.nyota.tv.ui
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -24,11 +26,20 @@ class AppTileView(context: Context) : LinearLayout(context) {
         isFocusableInTouchMode = true
         clipChildren = false
         clipToPadding = false
-        setPadding(dp(12), dp(14), dp(12), dp(12))
+        setPadding(dp(10), dp(8), dp(10), dp(8))
         background = tileBackground(false)
 
-        iconView.layoutParams = LayoutParams(dp(64), dp(64))
-        iconView.scaleType = ImageView.ScaleType.FIT_CENTER
+        iconView.apply {
+            layoutParams = LayoutParams(dp(70), dp(70))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setBackgroundColor(Color.rgb(14, 19, 27))
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(14).toFloat())
+                }
+            }
+            clipToOutline = true
+        }
         addView(iconView)
 
         labelView.apply {
@@ -39,18 +50,25 @@ class AppTileView(context: Context) : LinearLayout(context) {
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        val labelParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(40))
-        labelParams.topMargin = dp(10)
-        addView(labelView, labelParams)
+
+        val labelRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        labelRow.addView(labelView, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
 
         favoriteView.apply {
             text = "★"
-            textSize = 12f
+            textSize = 14f
             setTextColor(context.getColor(R.color.nyota_accent))
             gravity = Gravity.CENTER
             visibility = View.GONE
         }
-        addView(favoriteView, LayoutParams(LayoutParams.MATCH_PARENT, dp(16)))
+        labelRow.addView(favoriteView, LayoutParams(dp(18), dp(18)))
+
+        val labelRowParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(36))
+        labelRowParams.topMargin = dp(8)
+        addView(labelRow, labelRowParams)
 
         setOnFocusChangeListener { _, hasFocus ->
             background = tileBackground(hasFocus)

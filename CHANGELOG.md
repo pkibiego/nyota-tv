@@ -34,6 +34,18 @@ All notable changes to this project are documented in this file.
 - App tiles relied on `GridLayout` weight for width. A single favourite (or a
   partially filled row) stretched to the full grid width. Tiles now use a
   deterministic column width derived from the screen width and column count.
+- Tile content overflowed the fixed 132 dp tile height: the icon top padding
+  collapsed, the label was clipped and the favourite star sat on the bottom
+  edge. Tiles now use a 70 dp rounded icon well, a 36 dp label row with the star
+  beside the label, and 8 dp top/bottom padding. Tile height remains 132 dp.
+- The app grid viewport was shorter than one tile row, clipping the first row
+  of labels. Hero/heading spacing was tightened and root padding reduced so a
+  complete app row is visible at 1080p.
+
+### Changed
+
+- App icons now render inside a consistent 70 dp dark rounded well with rounded
+  corners, without altering the installed applications' actual icons.
 
 ### Verified
 
