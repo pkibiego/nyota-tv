@@ -32,8 +32,16 @@ class HttpAdGuardClient:
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 body = response.read()
-                return json.loads(body) if body else {}
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError) as error:
+                if not body:
+                    return {}
+                try:
+                    return json.loads(body)
+                except json.JSONDecodeError:
+                    return {"text": body.decode(errors="replace")}
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode(errors="replace") or str(error)
+            raise AdGuardUnavailable(detail) from error
+        except (urllib.error.URLError, TimeoutError, ValueError) as error:
             raise AdGuardUnavailable(str(error)) from error
 
     def health(self) -> bool:
@@ -53,15 +61,19 @@ class HttpAdGuardClient:
         status = self.filtering_status()
         filters = status.get("filters", [])
         if not any(item.get("url") == self.filter_url for item in filters):
-            self._request(
-                "POST",
-                "/control/filtering/add_url",
-                {
-                    "name": "Nyota Allowlist",
-                    "url": self.filter_url,
-                    "whitelist": False,
-                },
-            )
+            try:
+                self._request(
+                    "POST",
+                    "/control/filtering/add_url",
+                    {
+                        "name": "Nyota Allowlist",
+                        "url": self.filter_url,
+                        "whitelist": False,
+                    },
+                )
+            except AdGuardUnavailable as error:
+                if "already exists" not in str(error):
+                    raise
         self._request("POST", "/control/filtering/refresh", {"whitelist": False})
 
     def recent_queries(self, since_epoch: int, limit: int) -> list[dict]:
