@@ -5,12 +5,15 @@ from fastapi import FastAPI
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from nyota_control.adguard.fake import NullAdGuardClient
+from nyota_control.api.admin.allowlist import router as admin_allowlist_router
 from nyota_control.api.admin.audit import router as admin_audit_router
 from nyota_control.api.admin.auth import router as admin_auth_router
 from nyota_control.api.admin.devices import router as admin_devices_router
 from nyota_control.api.admin.ops import router as admin_ops_router
 from nyota_control.api.admin.overview import router as admin_overview_router
 from nyota_control.api.admin.policies import router as admin_policies_router
+from nyota_control.api.admin.query_log import router as admin_query_log_router
+from nyota_control.api.admin.system import router as admin_system_router
 from nyota_control.api.admin.tokens import router as admin_tokens_router
 from nyota_control.api.admin.users import router as admin_users_router
 from nyota_control.api.device import router as device_router
@@ -79,6 +82,9 @@ def create_app(
     app.include_router(admin_policies_router, prefix="/api/v1")
     app.include_router(admin_overview_router, prefix="/api/v1")
     app.include_router(admin_audit_router, prefix="/api/v1")
+    app.include_router(admin_allowlist_router, prefix="/api/v1")
+    app.include_router(admin_system_router, prefix="/api/v1")
+    app.include_router(admin_query_log_router, prefix="/api/v1")
     return app
 
 

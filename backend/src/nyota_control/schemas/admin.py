@@ -35,6 +35,29 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(min_length=12, max_length=256)
 
 
+class AllowlistCreateRequest(BaseModel):
+    domain: str = Field(min_length=1, max_length=253)
+    reason: str = Field(min_length=5, max_length=500)
+
+
+class AllowlistResponse(BaseModel):
+    id: str
+    domain: str
+    reason: str
+    created_at: datetime
+    sync_state: str
+
+
+class QueryLogSettingsRequest(BaseModel):
+    enabled: bool
+
+
+class QueryLogSettingsResponse(BaseModel):
+    enabled: bool
+    retention_hours: int
+    enabled_at: datetime | None
+
+
 class PolicyResponse(BaseModel):
     id: str
     name: str

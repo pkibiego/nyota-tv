@@ -53,3 +53,4 @@ class AdminDeviceDetail(AdminDeviceSummary):
     device_public_key: str
     config_version: int
     revoked_at: datetime | None
+    peer_present: bool

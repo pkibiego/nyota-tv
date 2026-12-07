@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -47,6 +48,7 @@ def list_devices(
 @router.get("/{device_id}", response_model=AdminDeviceDetail)
 def get_device(
     device_id: str,
+    request: Request,
     context: AdminContext = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> AdminDeviceDetail:
@@ -54,11 +56,16 @@ def get_device(
     if device is None:
         raise HTTPException(status_code=404, detail="Device not found")
     policy = policy_for_device(db, device)
+    try:
+        peer_present = device.device_public_key in request.app.state.peer_manager.list_peers()
+    except Exception:
+        peer_present = False
     return AdminDeviceDetail(
         **_summary(device, policy).model_dump(),
         device_public_key=device.device_public_key,
         config_version=policy.config_version,
         revoked_at=device.revoked_at,
+        peer_present=peer_present,
     )
 
 
