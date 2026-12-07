@@ -11,6 +11,7 @@ import com.nyota.tv.data.FavoritesStore
 import com.nyota.tv.protection.NotConfiguredProtectionStatus
 import com.nyota.tv.protection.ProtectionStatusProvider
 import com.nyota.tv.system.ConnectivityMonitor
+import com.nyota.tv.system.SettingsLauncher
 import com.nyota.tv.ui.LauncherLayout
 import com.nyota.tv.ui.LauncherSectionView
 import com.nyota.tv.ui.NavRailView
@@ -20,6 +21,8 @@ import com.nyota.tv.ui.screens.AllAppsScreenView
 import com.nyota.tv.ui.screens.HomeScreenView
 import com.nyota.tv.ui.screens.PlaceholderSectionView
 import com.nyota.tv.ui.screens.ProtectionScreenView
+import com.nyota.tv.ui.screens.QuickSettingsScreenView
+import com.nyota.tv.ui.screens.SystemSettingsScreenView
 
 class MainActivity : android.app.Activity() {
 
@@ -30,6 +33,7 @@ class MainActivity : android.app.Activity() {
     private lateinit var navRail: NavRailView
     private lateinit var contentHost: FrameLayout
     private lateinit var connectivityMonitor: ConnectivityMonitor
+    private lateinit var settingsLauncher: SettingsLauncher
 
     private val sections = mutableMapOf<Section, LauncherSectionView>()
     private val lastFocused = mutableMapOf<Section, View?>()
@@ -45,6 +49,7 @@ class MainActivity : android.app.Activity() {
         favoritesStore = FavoritesStore(this)
         protectionStatus = NotConfiguredProtectionStatus()
         connectivityMonitor = ConnectivityMonitor(this)
+        settingsLauncher = SettingsLauncher(this)
         buildShell()
         showSection(Section.HOME, focus = false)
         refreshData()
@@ -164,7 +169,8 @@ class MainActivity : android.app.Activity() {
             protectionScreen = it
             it.bind(protectionStatus.snapshot())
         }
-        else -> PlaceholderSectionView(this, section.label)
+        Section.QUICK_SETTINGS -> QuickSettingsScreenView(this, settingsLauncher)
+        Section.SYSTEM_SETTINGS -> SystemSettingsScreenView(this, settingsLauncher)
     }
 
     private fun refreshData() {
