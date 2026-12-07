@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from nyota_control.adguard.fake import FakeAdGuardClient
 from nyota_control.config import Settings
 from nyota_control.db import models  # noqa: F401  (register all mappings)
 from nyota_control.db.base import Base
@@ -19,7 +20,7 @@ def settings(tmp_path):
 
 @pytest.fixture
 def app(settings):
-    return create_app(settings)
+    return create_app(settings, adguard_client=FakeAdGuardClient())
 
 
 @pytest.fixture

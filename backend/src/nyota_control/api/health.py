@@ -23,4 +23,18 @@ def ready(request: Request, db: Session = Depends(get_db)):
             status_code=503,
             content={"status": "error", "checks": {**checks, "database": "error"}},
         )
+
+    try:
+        request.app.state.peer_manager.list_peers()
+        checks["wireguard"] = "ok"
+    except Exception:
+        checks["wireguard"] = "degraded"
+
+    try:
+        checks["adguard"] = (
+            "ok" if request.app.state.adguard_client.health() else "degraded"
+        )
+    except Exception:
+        checks["adguard"] = "degraded"
+
     return {"status": "ok", "checks": checks}

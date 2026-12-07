@@ -3,9 +3,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from nyota_control.adguard.fake import NullAdGuardClient
+from nyota_control.api.admin.audit import router as admin_audit_router
 from nyota_control.api.admin.auth import router as admin_auth_router
 from nyota_control.api.admin.devices import router as admin_devices_router
 from nyota_control.api.admin.ops import router as admin_ops_router
+from nyota_control.api.admin.overview import router as admin_overview_router
+from nyota_control.api.admin.policies import router as admin_policies_router
 from nyota_control.api.admin.tokens import router as admin_tokens_router
 from nyota_control.api.device import router as device_router
 from nyota_control.api.enrolment import router as enrolment_router
@@ -14,6 +18,7 @@ from nyota_control.config import Settings, get_settings
 from nyota_control.db.session import build_engine, build_session_factory
 from nyota_control.peers.fake import FakePeerManager
 from nyota_control.peers.wg_cli import WgCliPeerManager
+from nyota_control.services.policies import seed_policies
 from nyota_control.services.reconcile import reconcile_peers
 
 
@@ -23,13 +28,22 @@ def build_peer_manager(settings: Settings):
     return WgCliPeerManager(settings.wg_interface)
 
 
-def create_app(settings: Settings | None = None, peer_manager=None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    peer_manager=None,
+    adguard_client=None,
+) -> FastAPI:
     settings = settings or get_settings()
     engine = build_engine(settings.database_url)
     session_factory = build_session_factory(engine)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        try:
+            with session_factory() as session:
+                seed_policies(session)
+        except Exception:
+            pass  # readiness reports the database problem; do not crash the API
         if settings.env != "test":
             try:
                 with session_factory() as session:
@@ -44,6 +58,7 @@ def create_app(settings: Settings | None = None, peer_manager=None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.peer_manager = peer_manager or build_peer_manager(settings)
+    app.state.adguard_client = adguard_client or NullAdGuardClient()
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
     app.include_router(health_router)
     app.include_router(admin_auth_router, prefix="/api/v1")
@@ -52,6 +67,9 @@ def create_app(settings: Settings | None = None, peer_manager=None) -> FastAPI:
     app.include_router(device_router, prefix="/api/v1")
     app.include_router(admin_devices_router, prefix="/api/v1")
     app.include_router(admin_ops_router, prefix="/api/v1")
+    app.include_router(admin_policies_router, prefix="/api/v1")
+    app.include_router(admin_overview_router, prefix="/api/v1")
+    app.include_router(admin_audit_router, prefix="/api/v1")
     return app
 
 
