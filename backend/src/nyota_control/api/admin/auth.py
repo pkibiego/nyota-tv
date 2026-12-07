@@ -8,11 +8,26 @@ from nyota_control.api.deps import (
     require_csrf,
 )
 from nyota_control.db.base import utcnow
+from nyota_control.db.models import AdminUser
 from nyota_control.db.session import get_db
-from nyota_control.schemas.auth import LoginRequest, LoginResponse, UserResponse
+from nyota_control.schemas.auth import (
+    LoginRequest,
+    LoginResponse,
+    MfaVerifyRequest,
+    UserResponse,
+)
 from nyota_control.security import rate_key
 from nyota_control.services.audit import record_audit
 from nyota_control.services.auth import authenticate, create_session
+from nyota_control.services.mfa import (
+    MfaError,
+    consume_challenge,
+    consume_recovery_code,
+    create_challenge,
+    find_challenge,
+    record_failed_attempt,
+    verify_totp,
+)
 from nyota_control.services.rate_limit import (
     RateLimitExceeded,
     check_rate_limit,
@@ -49,6 +64,18 @@ def login(
             detail="Invalid credentials",
         )
 
+    if user.mfa_enabled:
+        challenge_token, _ = create_challenge(db, user)
+        record_audit(
+            db,
+            "admin.mfa_challenge",
+            "admin",
+            actor_admin_id=user.id,
+            target_id=user.id,
+        )
+        db.commit()
+        return LoginResponse(mfa_required=True, challenge_token=challenge_token)
+
     token, record = create_session(db, user, settings.session_ttl_minutes)
     record_audit(
         db,
@@ -69,7 +96,79 @@ def login(
     )
     return LoginResponse(
         csrf_token=record.csrf_token,
-        user=UserResponse(id=user.id, username=user.username, role=user.role),
+        user=UserResponse(
+            id=user.id,
+            username=user.username,
+            role=user.role,
+            must_change_password=user.must_change_password,
+        ),
+    )
+
+
+@router.post("/auth/mfa/verify", response_model=LoginResponse)
+def verify_mfa(
+    payload: MfaVerifyRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> LoginResponse:
+    settings = request.app.state.settings
+    ip = request.client.host if request.client else "unknown"
+    try:
+        check_rate_limit(db, "admin_mfa", rate_key(ip), parse_rate(settings.rate_limit_login))
+    except RateLimitExceeded as error:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many attempts",
+            headers={"Retry-After": str(error.retry_after)},
+        ) from error
+
+    try:
+        challenge = find_challenge(db, payload.challenge_token)
+    except MfaError as error:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired MFA challenge",
+        ) from error
+
+    user = db.get(AdminUser, challenge.admin_user_id)
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+
+    valid = verify_totp(user, payload.code, settings) or consume_recovery_code(
+        db, user, payload.code
+    )
+    if not valid:
+        record_failed_attempt(db, challenge)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication code")
+
+    consume_challenge(db, challenge)
+    token, record = create_session(db, user, settings.session_ttl_minutes)
+    record_audit(
+        db,
+        "admin.login_mfa",
+        "admin",
+        actor_admin_id=user.id,
+        target_id=user.id,
+    )
+    db.commit()
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=token,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="strict",
+        max_age=settings.session_ttl_minutes * 60,
+        path="/",
+    )
+    return LoginResponse(
+        csrf_token=record.csrf_token,
+        user=UserResponse(
+            id=user.id,
+            username=user.username,
+            role=user.role,
+            must_change_password=user.must_change_password,
+        ),
     )
 
 
@@ -81,6 +180,7 @@ def me(context: AdminContext = Depends(get_current_admin)) -> LoginResponse:
             id=context.user.id,
             username=context.user.username,
             role=context.user.role,
+            must_change_password=context.user.must_change_password,
         ),
     )
 
