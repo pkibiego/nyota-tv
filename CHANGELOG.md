@@ -32,6 +32,17 @@ All notable changes to this project are documented in this file.
   responsive layout.
 - Added instrumentation tests for the shell, sections, search, settings
   shortcuts, favourites, app discovery and D-pad focus.
+- Added the Nyota Control backend under `backend/`: FastAPI, Pydantic,
+  SQLAlchemy 2.x, Alembic and SQLite.
+- Added admin Argon2id auth, server-side sessions, CSRF and SQLite rate limits.
+- Added single-use enrolment tokens, device credentials, heartbeat, revocation
+  and deterministic tunnel-address allocation.
+- Added a dedicated WireGuard `wg-nyota` CLI peer manager, fake peer manager and
+  reconciliation.
+- Added policy seeding/versioning, audit events, overview, AdGuard read-only
+  interface and readiness checks.
+- Added backend CLI commands, local documentation and additive systemd/Caddy
+  examples for `nyota.tands.co.ke`.
 
 ### Changed
 
@@ -92,3 +103,9 @@ All notable changes to this project are documented in this file.
 - The five-section UI is complete for sub-project 1. Backend enrolment, real
   WireGuard/DNS states, policy sync, admin UI and release signing remain in
   sub-projects 2–6.
+- Backend: `cd backend && uv run pytest` — **24 tests passed, 0 failures**.
+  The suite covers migrations, admin sessions/CSRF, rate limits, enrolment,
+  device credentials/heartbeat/revocation, WireGuard command construction and
+  reconciliation, policies, audit, overview, AdGuard readiness and OpenAPI.
+- Backend runs locally with fake WireGuard/AdGuard adapters. No `production server`
+  deployment was performed.

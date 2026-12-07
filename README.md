@@ -6,8 +6,9 @@ sideload installation. Dark, minimal UI with a restrained gold star identity.
 The product adds DNS-only WireGuard protection (Nyota Protect), an AdGuard Home
 DNS resolver, a FastAPI management service (Nyota Control) and a private web
 administration interface (Nyota Admin). This repository currently contains the
-**five-section launcher** (sub-project 1); the protection, DNS, backend and
-admin components are delivered in later sub-projects.
+**five-section launcher** and **Nyota Control backend** (sub-projects 1–2);
+DNS, Android protection, the admin UI and release signing are delivered in
+later sub-projects.
 
 See [`docs/HANDOFF_AND_IMPLEMENTATION_PLAN.md`](docs/HANDOFF_AND_IMPLEMENTATION_PLAN.md)
 for the product decisions, architecture, milestones and security requirements,
@@ -33,9 +34,15 @@ running Android 9 (API 28)**:
   settings shortcuts, favourites, app discovery and focus.
 - Debug APK builds with the included Gradle wrapper and installs successfully.
 
-Backend enrolment, real WireGuard/DNS states, policy sync, the admin UI and
-release signing are later sub-projects in the approved roadmap (see
-`docs/superpowers/specs/2026-12-07-five-section-launcher-design.md`).
+**Nyota Control backend** (sub-project 2) lives in `backend/` and includes the
+FastAPI API, SQLite model and migrations, admin sessions/CSRF, one-time
+enrolment, device credentials, heartbeat/revocation, WireGuard peer
+reconciliation, policies, audit and health checks. It is developed and tested
+locally only; no `production server` deployment has been made. See
+[`backend/README.md`](backend/README.md).
+
+Backend deployment, real WireGuard/DNS states, policy sync, the admin UI and
+release signing are later sub-projects in the approved roadmap.
 
 ## Requirements
 
@@ -95,8 +102,9 @@ Android settings. Behaviour varies by TV manufacturer.
 │       │   │   └── ui/           Focusable app tile
 │       │   └── res/              Theme, strings, vectors, wallpaper, banner
 │       └── test/                 JVM unit tests
+├── backend/                      Nyota Control FastAPI service and deploy examples
 ├── design-assets/                Brand source files and asset guide
-├── docs/                         Handoff, implementation plan and resume prompt
+├── docs/                         Handoff, specs, plans and resume prompt
 ├── gradle/wrapper/               Pinned Gradle wrapper (8.12)
 ├── build.gradle.kts              Root build configuration (AGP 8.7.3)
 ├── settings.gradle.kts

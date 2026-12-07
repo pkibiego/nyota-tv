@@ -1,0 +1,23 @@
+[Unit]
+Description=Nyota Control API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nyota-control
+Group=nyota-control
+WorkingDirectory=<install-dir>
+EnvironmentFile=<config-dir>/nyota.env
+ExecStart=<install-dir>/.venv/bin/uvicorn nyota_control.main:app --host 127.0.0.1 --port 8000 --proxy-headers
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=<data-dir>
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
