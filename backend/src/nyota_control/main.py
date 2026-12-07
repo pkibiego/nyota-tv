@@ -88,7 +88,7 @@ def create_app(
     app.state.reconcile_failed = False
     app.mount(
         "/admin/static",
-        StaticFiles(directory=str(Path(__file__).resolve().parent / "static")),
+        StaticFiles(directory=str(Path(__file__).resolve().parent / "static" / "admin")),
         name="admin-static",
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
