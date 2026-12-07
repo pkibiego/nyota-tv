@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% block title %}Policies · Nyota Admin{% endblock %}
+{% block content %}
+<h1>Policies</h1>
+{% for policy in policies %}
+<div class="card">
+  <h2>{{ policy.name }} <span class="pill {{ 'ok' if policy.is_default else '' }}">{{ 'Default' if policy.is_default else 'Optional' }}</span></h2>
+  <p class="muted">Config version {{ policy.config_version }}</p>
+  <form method="post" action="/admin/policies/{{ policy.id }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label><input type="checkbox" name="is_default" value="1" {{ 'checked' if policy.is_default else '' }}> Default policy</label>
+    {% for category in ['advertising', 'tracking', 'analytics', 'telemetry', 'malware', 'phishing'] %}
+    <label><input type="checkbox" name="categories" value="{{ category }}" {{ 'checked' if category in policy.enabled_categories else '' }}> {{ category|capitalize }}</label>
+    {% endfor %}
+    <button class="primary" type="submit">Save policy</button>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "admin/base.html" %}
+{% block title %}Devices · Nyota Admin{% endblock %}
+{% block content %}
+<h1>Devices</h1>
+<p class="muted">Enrolled TVs and their last-known state.</p>
+<table>
+  <thead><tr><th>Name</th><th>Status</th><th>Tunnel</th><th>Last seen</th><th>Policy</th><th></th></tr></thead>
+  <tbody>{% include "admin/partials/device_rows.html" %}</tbody>
+</table>
+{% endblock %}

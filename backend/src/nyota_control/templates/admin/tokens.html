@@ -1,0 +1,32 @@
+{% extends "admin/base.html" %}
+{% block title %}Enrolment tokens · Nyota Admin{% endblock %}
+{% block content %}
+<h1>Enrolment tokens</h1>
+<div id="token-result">
+{% if new_token %}
+<div class="card">
+  <h2>Token created</h2>
+  <p class="error">Copy this now. It is shown once.</p>
+  <pre>{{ new_token.token }}</pre>
+  <p class="muted">Expires {{ new_token.record.expires_at | dt }}</p>
+</div>
+{% endif %}
+</div>
+<form method="post" action="/admin/tokens" hx-post="/admin/tokens" hx-target="#token-result" hx-swap="innerHTML">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="display_name">TV name</label>
+  <input id="display_name" name="display_name" required>
+  <button class="primary" type="submit">Create token</button>
+</form>
+<h2>Recent tokens</h2>
+<table>
+  <thead><tr><th>Name</th><th>Created</th><th>Expires</th><th>Redeemed</th></tr></thead>
+  <tbody>
+  {% for token in tokens %}
+  <tr><td>{{ token.display_name }}</td><td>{{ token.created_at | dt }}</td><td>{{ token.expires_at | dt }}</td><td>{{ token.redeemed_at | dt }}</td></tr>
+  {% else %}
+  <tr><td colspan="4" class="muted">No tokens yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

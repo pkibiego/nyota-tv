@@ -1,0 +1,12 @@
+{% for row in rows %}
+<tr>
+  <td><a href="/admin/devices/{{ row.device.id }}">{{ row.device.display_name }}</a></td>
+  <td><span class="pill {{ 'ok' if row.device.status == 'active' else 'err' }}">{{ row.device.status }}</span></td>
+  <td>{{ row.device.tunnel_address }}</td>
+  <td>{{ row.device.last_seen_at | dt }}</td>
+  <td>{{ row.policy.name }}</td>
+  <td><a class="button" href="/admin/devices/{{ row.device.id }}">Open</a></td>
+</tr>
+{% else %}
+<tr><td colspan="6" class="muted">No devices enrolled yet.</td></tr>
+{% endfor %}

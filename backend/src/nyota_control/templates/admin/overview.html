@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% block title %}Overview · Nyota Admin{% endblock %}
+{% block content %}
+<h1>Overview</h1>
+<p class="muted">Family TV status and control-plane health.</p>
+<div class="cards">
+  <div class="card"><div class="muted">Devices</div><div class="value">{{ overview.devices.total }}</div></div>
+  <div class="card"><div class="muted">Active</div><div class="value">{{ overview.devices.active }}</div></div>
+  <div class="card"><div class="muted">Recently seen</div><div class="value">{{ overview.devices.recently_seen }}</div></div>
+  <div class="card"><div class="muted">Revoked</div><div class="value">{{ overview.devices.revoked }}</div></div>
+  <div class="card"><div class="muted">WireGuard peers</div><div class="value">{{ overview.wireguard.peer_count }}</div></div>
+  <div class="card"><div class="muted">AdGuard</div><div class="value">{{ 'Healthy' if overview.adguard.healthy else 'Unavailable' }}</div></div>
+</div>
+<h2>Default policy</h2>
+<p>{{ overview.default_policy or 'Not configured' }}</p>
+{% endblock %}

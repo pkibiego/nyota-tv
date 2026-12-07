@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from nyota_control.admin.auth import router as admin_ui_router
+from nyota_control.admin.routes import router as admin_pages_router
 
 from nyota_control.adguard.fake import NullAdGuardClient
 from nyota_control.api.admin.allowlist import router as admin_allowlist_router
@@ -82,6 +83,7 @@ def create_app(
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
     app.include_router(health_router)
     app.include_router(admin_ui_router)
+    app.include_router(admin_pages_router)
     app.include_router(admin_auth_router, prefix="/api/v1")
     app.include_router(enrolment_router, prefix="/api/v1")
     app.include_router(admin_tokens_router, prefix="/api/v1")
