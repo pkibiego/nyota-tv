@@ -3923,6 +3923,22 @@ unfinished code steps. Generated Alembic files are produced by the explicit
 - `check_rate_limit`/`RateSpec` are defined in Task 4 and used in Tasks 5–6.
 - `build_peer_manager` is defined in Task 8 and used by the CLI.
 
+## Execution notes (2026-12-07)
+
+The committed `backend/` code is authoritative where it differs from the
+snippets above. The executed deviations are:
+
+- Rate specs accept both `5/15m` and `120/m`; the parser uses
+  `^(\d+)/(?:(\d+))?([smh])$` with an implicit window of one unit.
+- Admin auth is mounted at `/api/v1/admin` with `/auth/login`,
+  `/auth/logout` and `/me`, matching the documented contract.
+- Readiness returns HTTP 503 when the database or startup checks fail. Startup
+  policy-seed and WireGuard-reconciliation failures are logged, recorded in
+  app state and reported as degraded/error; they are not silently swallowed.
+- Integration tests rely on lifespan-seeded policies rather than inserting a
+  second default policy, which would violate the partial unique index.
+- Backend tests pass: `cd backend && uv run pytest` — 24 passed.
+
 
 
 
