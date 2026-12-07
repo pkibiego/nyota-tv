@@ -20,10 +20,14 @@ Stage 1 has been imported and verified on Linux:
 
 - Debug APK builds successfully with the included Gradle wrapper.
 - The unit test task passes.
-- The launcher has **not** yet been installed or exercised on an Android TV
-  emulator or physical device. HOME selection, app discovery, launching,
-  favourites persistence and remote focus still require device testing.
-- One compile error in the supplied source was fixed (see `CHANGELOG.md`).
+- Installed and exercised on a **Mi TV Stick** (1080p Android TV) over ADB:
+  HOME chooser, app discovery, D-pad focus, grid scrolling and MENU-to-favourite
+  all work.
+- Stage 1 has only the home/favourites/all-apps screen. The five-section
+  navigation, Protection, Quick Settings and System Settings screens described
+  in the handoff are **not implemented yet**.
+- Two layout defects and one compile error in the supplied source were fixed
+  (see `CHANGELOG.md`).
 
 ## Requirements
 

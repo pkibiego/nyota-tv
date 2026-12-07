@@ -27,10 +27,24 @@ All notable changes to this project are documented in this file.
 - `MainActivity.createGrid`: the `columnCount` parameter shadowed the
   `GridLayout.columnCount` property, causing a `'val' cannot be reassigned`
   Kotlin compile error. The property is now assigned explicitly.
+- Empty-favourites hint was added to `GridLayout` with `width = 0` and no
+  column weight. It wrapped to one character per line and grew to 614 px tall,
+  pushing the “All applications” header and app grid off-screen. The hint now
+  uses a weighted column span.
+- App tiles relied on `GridLayout` weight for width. A single favourite (or a
+  partially filled row) stretched to the full grid width. Tiles now use a
+  deterministic column width derived from the screen width and column count.
 
 ### Verified
 
 - `./gradlew :app:assembleDebug` — success; produced
   `app/build/outputs/apk/debug/app-debug.apk`.
 - `./gradlew :app:testDebugUnitTest` — success.
-- No emulator or physical-device testing has been performed yet.
+- Installed and exercised on a Mi TV Stick (1080p, Android TV) over ADB:
+  - HOME chooser offers Nyota TV; activity launches.
+  - 6 Leanback apps discovered and rendered.
+  - D-pad focus reaches the Refresh button and app tiles; the grid scrolls.
+  - MENU toggles a favourite; the favourites row updates correctly.
+- The five-section navigation, Protection, Quick Settings and System Settings
+  screens are not implemented in Stage 1; only the home/favourites/apps screen
+  exists.

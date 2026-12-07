@@ -169,7 +169,7 @@ class MainActivity : android.app.Activity() {
                 setPadding(dp(4), dp(8), dp(4), dp(8))
             }
             favoritesGrid.addView(hint, GridLayout.LayoutParams().apply {
-                columnSpec = GridLayout.spec(0, columns)
+                columnSpec = GridLayout.spec(0, columns, 1f)
                 width = 0
             })
         }
@@ -227,10 +227,15 @@ class MainActivity : android.app.Activity() {
             }
         }
 
+        val tileWidth = (
+            resources.displayMetrics.widthPixels -
+                dp(42) * 2 -
+                dp(5) * 2 * columns
+            ) / columns
         val params = GridLayout.LayoutParams().apply {
-            width = 0
+            width = tileWidth
             height = dp(132)
-            columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+            columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1)
             setMargins(dp(5), dp(5), dp(5), dp(5))
         }
         grid.addView(tile, params)
