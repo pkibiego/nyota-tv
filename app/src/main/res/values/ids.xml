@@ -34,6 +34,15 @@
     <item name="protection_backend_status" type="id" />
     <item name="protection_setup_button" type="id" />
     <item name="protection_back_home" type="id" />
+    <item name="protection_pair_status" type="id" />
+    <item name="protection_code_text" type="id" />
+    <item name="protection_cancel_pairing" type="id" />
+    <item name="protection_allow_vpn" type="id" />
+    <item name="protection_connect" type="id" />
+    <item name="protection_disconnect" type="id" />
+    <item name="protection_retry" type="id" />
+    <item name="protection_reset" type="id" />
+    <item name="protection_detail" type="id" />
     <item name="quick_wifi" type="id" />
     <item name="quick_bluetooth" type="id" />
     <item name="quick_display" type="id" />
