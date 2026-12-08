@@ -1,7 +1,279 @@
 package com.nyota.tv.protection.vpn
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import com.nyota.tv.BuildConfig
+import com.nyota.tv.protection.ProtectionSnapshot
+import com.nyota.tv.protection.ProtectionState
+import com.nyota.tv.protection.api.ApiException
+import com.nyota.tv.protection.api.NyotaApi
+import com.nyota.tv.protection.api.NyotaControlClient
+import com.nyota.tv.protection.config.DeviceIdentityStore
+import com.nyota.tv.protection.config.SecureConfigStore
+import com.nyota.tv.protection.model.ConfigValidator
+import com.nyota.tv.protection.model.PairingSnapshot
+import com.nyota.tv.protection.model.StoredProtection
+import com.nyota.tv.protection.model.TunnelConfig
+import com.nyota.tv.protection.pairing.PairingCoordinator
+import com.wireguard.android.backend.Backend
+import com.wireguard.android.backend.BackendException
+import com.wireguard.android.backend.GoBackend
+import com.wireguard.android.backend.Tunnel
+import com.wireguard.config.Config
+import com.wireguard.config.InetEndpoint
+import com.wireguard.config.InetNetwork
+import com.wireguard.config.Interface
+import com.wireguard.config.Peer
+import com.wireguard.crypto.Key
+import java.net.InetAddress
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
 
 class ProtectionManager(context: Context) {
-    fun registerAlwaysOnCallback() = Unit
+    private val appContext = context.applicationContext
+    private val store = SecureConfigStore(appContext)
+    private val identity = DeviceIdentityStore()
+    val api: NyotaApi = NyotaControlClient(BuildConfig.NYOTA_API_BASE_URL)
+    private val backend: Backend by lazy { GoBackend(appContext) }
+    private val tunnel = NyotaTunnel { refreshState() }
+    private val handler = Handler(Looper.getMainLooper())
+    private val executor = Executors.newSingleThreadExecutor()
+    private val listeners = CopyOnWriteArrayList<(ProtectionSnapshot) -> Unit>()
+    private var pairingSnapshot = PairingSnapshot()
+    private var snapshot = ProtectionSnapshot()
+
+    val coordinator = PairingCoordinator(
+        api = api,
+        store = store,
+        identity = identity,
+        onPairing = {
+            pairingSnapshot = it
+            publish(snapshot)
+        },
+        onEnrolled = {
+            publish(
+                ProtectionSnapshot(
+                    tunnel = ProtectionState.DISCONNECTED,
+                    backend = ProtectionState.CONNECTED
+                )
+            )
+        },
+        onError = { detail ->
+            publish(
+                snapshot.copy(
+                    tunnel = ProtectionState.ERROR,
+                    detail = detail
+                )
+            )
+        }
+    )
+
+    fun snapshot(): ProtectionSnapshot = snapshot
+
+    fun addListener(listener: (ProtectionSnapshot) -> Unit) {
+        listeners.add(listener)
+        listener(snapshot)
+    }
+
+    fun removeListener(listener: (ProtectionSnapshot) -> Unit) {
+        listeners.remove(listener)
+    }
+
+    fun registerAlwaysOnCallback() {
+        GoBackend.setAlwaysOnCallback {
+            ProtectionService.start(appContext)
+        }
+    }
+
+    fun pair(displayName: String) = coordinator.start(
+        displayName,
+        BuildConfig.VERSION_NAME,
+        android.os.Build.VERSION.RELEASE ?: "unknown"
+    )
+
+    fun resumePairing() = coordinator.resume()
+
+    fun cancelPairing() = coordinator.cancel()
+
+    fun connect() {
+        val stored = store.load() ?: run {
+            publish(ProtectionSnapshot(tunnel = ProtectionState.NOT_CONFIGURED))
+            return
+        }
+        store.save(stored.copy(autoConnect = true))
+        val problem = ConfigValidator.validate(stored.config)
+        if (problem != null) {
+            publish(
+                ProtectionSnapshot(
+                    tunnel = ProtectionState.ERROR,
+                    backend = ProtectionState.ERROR,
+                    detail = problem
+                )
+            )
+            return
+        }
+        publish(snapshot.copy(tunnel = ProtectionState.CONNECTING, detail = null))
+        executor.execute {
+            runCatching {
+                backend.setState(tunnel, Tunnel.State.UP, buildConfig(stored))
+                waitForHandshake(stored.config)
+            }.onFailure { error ->
+                val reason = (error as? BackendException)?.reason
+                val state = when (reason) {
+                    BackendException.Reason.VPN_NOT_AUTHORIZED ->
+                        ProtectionState.PERMISSION_REQUIRED
+                    BackendException.Reason.UNABLE_TO_START_VPN ->
+                        ProtectionState.VPN_CONFLICT
+                    else -> ProtectionState.ERROR
+                }
+                publish(
+                    snapshot.copy(
+                        tunnel = state,
+                        detail = when (state) {
+                            ProtectionState.PERMISSION_REQUIRED -> "VPN permission is required"
+                            ProtectionState.VPN_CONFLICT -> "Another VPN is active"
+                            else -> "Could not start the tunnel"
+                        }
+                    )
+                )
+            }
+        }
+    }
+
+    fun disconnect() {
+        store.load()?.let { store.save(it.copy(autoConnect = false)) }
+        executor.execute {
+            runCatching { backend.setState(tunnel, Tunnel.State.DOWN, null) }
+            publish(
+                snapshot.copy(
+                    tunnel = ProtectionState.DISCONNECTED,
+                    dns = ProtectionState.DISCONNECTED
+                )
+            )
+        }
+    }
+
+    fun reset() {
+        disconnect()
+        store.clear()
+        store.clearPending()
+        identity.clear()
+        pairingSnapshot = PairingSnapshot()
+        publish(ProtectionSnapshot())
+    }
+
+    fun syncConfig() {
+        val stored = store.load() ?: return
+        executor.execute {
+            runCatching { api.fetchConfig(stored.apiToken) }
+                .onSuccess { fresh ->
+                    if (fresh.configVersion != stored.config.configVersion) {
+                        val problem = ConfigValidator.validate(fresh)
+                        if (problem == null) {
+                            store.save(stored.copy(config = fresh))
+                            disconnect()
+                            connect()
+                        }
+                    }
+                    publish(snapshot.copy(backend = ProtectionState.CONNECTED))
+                }
+                .onFailure { error ->
+                    val revoked = error is ApiException.Unauthorized
+                    if (revoked) {
+                        runCatching { backend.setState(tunnel, Tunnel.State.DOWN, null) }
+                        store.load()?.let { store.save(it.copy(autoConnect = false)) }
+                    }
+                    publish(
+                        snapshot.copy(
+                            backend = if (revoked) ProtectionState.REVOKED else ProtectionState.ERROR,
+                            tunnel = if (revoked) ProtectionState.REVOKED else snapshot.tunnel,
+                            detail = if (revoked) "Device revoked" else "Backend unavailable"
+                        )
+                    )
+                }
+        }
+    }
+
+    private fun buildConfig(stored: StoredProtection): Config =
+        Config.Builder()
+            .setInterface(
+                Interface.Builder()
+                    .addAddress(InetNetwork.parse(stored.config.address))
+                    .addDnsServer(InetAddress.getByName(stored.config.dns))
+                    .parsePrivateKey(stored.privateKey)
+                    .build()
+            )
+            .addPeer(
+                Peer.Builder()
+                    .addAllowedIp(InetNetwork.parse(stored.config.allowedIps))
+                    .setEndpoint(InetEndpoint.parse(stored.config.endpoint))
+                    .parsePublicKey(stored.config.serverPublicKey)
+                    .setPersistentKeepalive(stored.config.persistentKeepalive)
+                    .build()
+            )
+            .build()
+
+    private fun waitForHandshake(config: TunnelConfig) {
+        repeat(20) {
+            val peer = runCatching {
+                backend.getStatistics(tunnel).peer(Key.fromBase64(config.serverPublicKey))
+            }.getOrNull()
+            val handshake = peer?.latestHandshakeEpochMillis() ?: 0L
+            if (handshake > 0 && System.currentTimeMillis() - handshake < 180_000) {
+                val dnsOk = DnsProbe.check(config.dns)
+                publish(
+                    snapshot.copy(
+                        tunnel = ProtectionState.CONNECTED,
+                        dns = if (dnsOk) ProtectionState.CONNECTED else ProtectionState.ERROR,
+                        backend = ProtectionState.CONNECTED,
+                        detail = if (dnsOk) null else "DNS check failed",
+                        lastHandshakeMillis = handshake,
+                        configVersion = config.configVersion,
+                        policy = config.policy,
+                        assignedAddress = config.address,
+                        endpoint = config.endpoint
+                    )
+                )
+                return
+            }
+            Thread.sleep(1_000)
+        }
+        publish(
+            snapshot.copy(
+                tunnel = ProtectionState.ERROR,
+                detail = "Tunnel handshake timed out"
+            )
+        )
+    }
+
+    private fun refreshState() {
+        val stored = store.load()
+        if (stored == null) {
+            publish(ProtectionSnapshot())
+            return
+        }
+        val state = runCatching { backend.getState(tunnel) }.getOrDefault(Tunnel.State.DOWN)
+        publish(
+            snapshot.copy(
+                tunnel = if (state == Tunnel.State.UP) {
+                    ProtectionState.CONNECTED
+                } else {
+                    ProtectionState.DISCONNECTED
+                },
+                configVersion = stored.config.configVersion,
+                policy = stored.config.policy,
+                assignedAddress = stored.config.address,
+                endpoint = stored.config.endpoint
+            )
+        )
+    }
+
+    private fun publish(next: ProtectionSnapshot) {
+        snapshot = next.copy(
+            lastUpdatedMillis = System.currentTimeMillis(),
+            pairing = pairingSnapshot
+        )
+        handler.post { listeners.forEach { it(snapshot) } }
+    }
 }
