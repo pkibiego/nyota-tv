@@ -51,6 +51,13 @@ The production deployment on `production server` is documented in
 `https://admin.nyota.tands.co.ke/admin`, dedicated `wg-nyota`, and an isolated
 AdGuard instance. Existing `wg0`, AdGuard and nginx sites are untouched.
 
+## Pairing a TV
+
+Open **Devices** in the admin UI after the TV requests pairing. Compare the code
+shown on the TV with the pending row, then choose **Authorize**. The TV receives
+a one-time enrolment token and completes enrolment automatically. Pairing codes
+expire after 10 minutes.
+
 ## Production
 
 Deployment is intentionally not performed by this sub-project. Read

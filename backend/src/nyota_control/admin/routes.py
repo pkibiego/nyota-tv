@@ -9,11 +9,13 @@ from nyota_control.admin.csrf import require_form_csrf, require_owner_form
 from nyota_control.admin.page_auth import require_admin_page, require_owner_page
 from nyota_control.admin.templates import templates
 from nyota_control.api.deps import AdminContext
+from nyota_control.db.base import utcnow
 from nyota_control.db.models import (
     AdminUser,
     AllowlistEntry,
     AuditEvent,
     Device,
+    DevicePairing,
     EnrolmentToken,
     Policy,
 )
@@ -41,6 +43,7 @@ from nyota_control.services.devices import (
     rotate_device_key,
 )
 from nyota_control.services.enrolment import PeerUnavailable, create_enrolment_token
+from nyota_control.services.pairing import PairingError, approve_pairing, deny_pairing
 from nyota_control.services.overview import build_overview
 from nyota_control.services.policies import update_policy
 from nyota_control.services.query_log import (
@@ -104,12 +107,24 @@ def devices(
         }
         for device in records
     ]
+    now = utcnow()
+    pending = [
+        pairing
+        for pairing in db.scalars(
+            select(DevicePairing).order_by(DevicePairing.created_at.desc())
+        ).all()
+        if pairing.approved_at is None
+        and pairing.denied_at is None
+        and pairing.expires_at > now
+    ]
     template = (
         "admin/partials/device_rows.html"
         if _wants_partial(request)
         else "admin/devices.html"
     )
-    return templates.TemplateResponse(request, template, _ctx(request, context, rows=rows))
+    return templates.TemplateResponse(
+        request, template, _ctx(request, context, rows=rows, pending=pending)
+    )
 
 
 @router.get("/devices/{device_id}")
@@ -188,6 +203,38 @@ def device_rotate(
     except Exception as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     return RedirectResponse("/admin/devices/" + device_id, status_code=303)
+
+
+@router.post("/pairings/{pairing_id}/approve")
+def pairing_approve(
+    pairing_id: str,
+    display_name: str = Form(""),
+    context: AdminContext = Depends(require_form_csrf),
+    db: Session = Depends(get_db),
+):
+    try:
+        approve_pairing(
+            db,
+            pairing_id,
+            context.user.id,
+            display_name.strip() or None,
+        )
+    except PairingError as error:
+        raise HTTPException(status_code=error.status_code, detail=str(error)) from error
+    return RedirectResponse("/admin/devices", status_code=303)
+
+
+@router.post("/pairings/{pairing_id}/deny")
+def pairing_deny(
+    pairing_id: str,
+    context: AdminContext = Depends(require_form_csrf),
+    db: Session = Depends(get_db),
+):
+    try:
+        deny_pairing(db, pairing_id, context.user.id)
+    except PairingError as error:
+        raise HTTPException(status_code=error.status_code, detail=str(error)) from error
+    return RedirectResponse("/admin/devices", status_code=303)
 
 
 @router.get("/tokens")

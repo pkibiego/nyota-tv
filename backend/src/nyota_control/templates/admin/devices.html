@@ -3,6 +3,12 @@
 {% block content %}
 <h1>Devices</h1>
 <p class="muted">Enrolled TVs and their last-known state.</p>
+<h2>Pending devices</h2>
+<p class="muted">Compare the code with the TV, then authorize it.</p>
+<table>
+  <thead><tr><th>Code</th><th>Name</th><th>App / Android</th><th>Requested</th><th></th></tr></thead>
+  <tbody>{% include "admin/partials/pairing_rows.html" %}</tbody>
+</table>
 <table>
   <thead><tr><th>Name</th><th>Status</th><th>Tunnel</th><th>Last seen</th><th>Policy</th><th></th></tr></thead>
   <tbody>{% include "admin/partials/device_rows.html" %}</tbody>

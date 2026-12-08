@@ -1,0 +1,20 @@
+{% for pairing in pending %}
+<tr>
+  <td><strong>{{ pairing.code }}</strong></td>
+  <td>{{ pairing.display_name }}</td>
+  <td>{{ pairing.app_version or '—' }} / {{ pairing.android_version or '—' }}</td>
+  <td>{{ pairing.created_at | dt }}</td>
+  <td>
+    <form method="post" action="/admin/pairings/{{ pairing.id }}/approve" style="display:inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="primary" type="submit">Authorize</button>
+    </form>
+    <form method="post" action="/admin/pairings/{{ pairing.id }}/deny" style="display:inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="danger" type="submit">Deny</button>
+    </form>
+  </td>
+</tr>
+{% else %}
+<tr><td colspan="5" class="muted">No devices waiting for pairing.</td></tr>
+{% endfor %}
