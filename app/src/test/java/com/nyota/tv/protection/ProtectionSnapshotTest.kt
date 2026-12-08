@@ -22,5 +22,6 @@ class ProtectionSnapshotTest {
         assertEquals("Permission required", ProtectionState.PERMISSION_REQUIRED.label)
         assertEquals("VPN conflict", ProtectionState.VPN_CONFLICT.label)
         assertEquals("Connected", ProtectionState.CONNECTED.label)
+        assertEquals("Revoked", ProtectionState.REVOKED.label)
     }
 }
