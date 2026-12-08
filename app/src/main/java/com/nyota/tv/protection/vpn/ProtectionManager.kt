@@ -140,13 +140,7 @@ class ProtectionManager(context: Context) {
                 waitForHandshake(stored.config)
             }.onFailure { error ->
                 val reason = (error as? BackendException)?.reason
-                val state = when (reason) {
-                    BackendException.Reason.VPN_NOT_AUTHORIZED ->
-                        ProtectionState.PERMISSION_REQUIRED
-                    BackendException.Reason.UNABLE_TO_START_VPN ->
-                        ProtectionState.VPN_CONFLICT
-                    else -> ProtectionState.ERROR
-                }
+                val state = protectionStateFor(reason)
                 publish(
                     snapshot.copy(
                         tunnel = state,

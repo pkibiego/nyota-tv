@@ -44,6 +44,22 @@ A DNS query for a blocked domain should return `0.0.0.0`; ordinary HTTP traffic 
 
 Uninstall the APK or use **Reset protection**. Server-side, revoke the device in the admin UI; this removes the peer and invalidates credentials.
 
+## Release signing
+
+The local release key lives at `keystore/nyota-release.jks`; credentials are in
+`keystore/keystore.properties`. Both are gitignored and mode `600`. Back them up
+separately from the repository.
+
+```bash
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew :app:assembleRelease
+$HOME/Android/Sdk/build-tools/34.0.0/apksigner verify --print-certs \
+  app/build/outputs/apk/release/app-release.apk
+```
+
+A signed release APK was built and signature-verified on 2026-12-08. Installing
+it over the debug build requires uninstalling first because the signatures
+differ; that clears the TV's encrypted config and requires re-pairing.
+
 ## Backend deployment notes
 
 The pairing API is additive. Apply the migration with the production environment loaded:
@@ -61,7 +77,7 @@ sudo systemctl restart nyota-control
 |---|---|
 | Fresh install shows Not configured | Pass |
 | TV requests pairing and shows code | Pass (`C78Y-CTQG`) |
-| Admin authorisation and token delivery | Pass (approved via backend data path; admin UI covered by automated tests) |
+| Admin authorisation and token delivery | Pass (live admin Devices page; Authorize clicked in browser) |
 | TV redeems and saves config | Pass |
 | VPN consent and tunnel start | Pass |
 | WireGuard handshake | Pass (server and client handshake observed) |
@@ -69,7 +85,8 @@ sudo systemctl restart nyota-control
 | Non-DNS traffic bypass | Pass (1.1.1.1 via wlan0; only 10.67.0.1/32 via tun0) |
 | Reboot recovery | Pass (service reconnected and handshake observed after reboot) |
 | Network-change recovery | Pass (Wi-Fi off/on; fresh handshake and tun0 route restored) |
-| Another VPN conflict | Not yet verified on device |
+| Another VPN conflict | Not triggered on Android 9: the OS replaces the active VPN; failure mapping is covered by unit test |
 | Revocation blocks reconnect | Pass (server peer removal + credential revocation → Revoked; restored for further testing) |
-| Private key/token absent from logs | Code review pass; device log inspection pending |
-| 720p/1080p/4K layout | 720p and 1080p pass; 4K pending |
+| Private key/token absent from logs | Pass (logcat and decrypted-prefs scan found no secret markers; prefs hold only ciphertext) |
+| 720p/1080p/4K layout | 720p, 1080p and 4K pass |
+| Release APK signed with local keystore | Pass (signature verified) |

@@ -24,3 +24,9 @@ captures/
 .DS_Store
 Thumbs.db
 *~
+
+# Local release signing
+keystore/
+*.jks
+*.keystore
+keystore.properties
