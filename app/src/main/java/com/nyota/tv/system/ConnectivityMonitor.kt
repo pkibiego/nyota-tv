@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
 
 class ConnectivityMonitor(context: Context) {
 
@@ -15,6 +17,7 @@ class ConnectivityMonitor(context: Context) {
 
     private val connectivityManager =
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    private val main = Handler(Looper.getMainLooper())
     private var callback: ConnectivityManager.NetworkCallback? = null
 
     fun start(onChanged: (NetworkType) -> Unit) {
@@ -22,18 +25,20 @@ class ConnectivityMonitor(context: Context) {
         onChanged(currentType())
         val networkCallback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                onChanged(typeFor(connectivityManager.getNetworkCapabilities(network)))
+                main.post {
+                    onChanged(typeFor(connectivityManager.getNetworkCapabilities(network)))
+                }
             }
 
             override fun onCapabilitiesChanged(
                 network: Network,
                 networkCapabilities: NetworkCapabilities
             ) {
-                onChanged(typeFor(networkCapabilities))
+                main.post { onChanged(typeFor(networkCapabilities)) }
             }
 
             override fun onLost(network: Network) {
-                onChanged(currentType())
+                main.post { onChanged(currentType()) }
             }
         }
         callback = networkCallback

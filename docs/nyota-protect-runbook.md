@@ -65,10 +65,10 @@ sudo systemctl restart nyota-control
 | TV redeems and saves config | Pass |
 | VPN consent and tunnel start | Pass |
 | WireGuard handshake | Pass (server and client handshake observed) |
-| DNS probe through tunnel | Pass (Protection screen shows DNS Connected) |
-| Non-DNS traffic bypass | Not yet verified on device |
-| Reboot recovery | Not yet verified on device |
-| Network-change recovery | Not yet verified on device |
+| DNS probe through tunnel | Pass (Protection screen shows DNS Connected; blocked domain resolves to 127.0.0.1) |
+| Non-DNS traffic bypass | Pass (1.1.1.1 via wlan0; only 10.67.0.1/32 via tun0) |
+| Reboot recovery | Pass (service reconnected and handshake observed after reboot) |
+| Network-change recovery | Pass (Wi-Fi off/on; fresh handshake and tun0 route restored) |
 | Another VPN conflict | Not yet verified on device |
 | Revocation blocks reconnect | Not yet verified on device |
 | Private key/token absent from logs | Code review pass; device log inspection pending |
