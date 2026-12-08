@@ -29,8 +29,10 @@ class PairingCoordinator(
         Thread(runnable, "nyota-pairing").apply { isDaemon = true }
     }
     private val cancelled = AtomicBoolean(false)
+    private val running = AtomicBoolean(false)
 
     fun start(displayName: String, appVersion: String, androidVersion: String) {
+        if (!running.compareAndSet(false, true)) return
         cancelled.set(false)
         executor.execute {
             runCatching {
@@ -58,12 +60,16 @@ class PairingCoordinator(
                     )
                 )
                 poll(pending)
-            }.onFailure { onError("Could not request a pairing code") }
+            }.onFailure {
+                running.set(false)
+                onError("Could not request a pairing code")
+            }
         }
     }
 
     fun resume() {
         val pending = store.loadPending() ?: return
+        if (!running.compareAndSet(false, true)) return
         if (pending.expiresAtMillis <= System.currentTimeMillis()) {
             store.clearPending()
             onPairing(PairingSnapshot(status = PairingStatus.EXPIRED))
@@ -75,6 +81,7 @@ class PairingCoordinator(
 
     fun cancel() {
         cancelled.set(true)
+        running.set(false)
         store.clearPending()
         onPairing(PairingSnapshot(status = PairingStatus.IDLE))
     }
@@ -96,12 +103,19 @@ class PairingCoordinator(
                 continue
             }
             when (val result = polled.getOrThrow()) {
-                is PairingPoll.Pending -> Unit
+                is PairingPoll.Pending -> onPairing(
+                    PairingSnapshot(
+                        pending.code,
+                        PairingStatus.WAITING_FOR_ADMIN,
+                        pending.expiresAtMillis
+                    )
+                )
                 is PairingPoll.Approved -> {
                     redeem(pending, result.token)
                     return
                 }
                 PairingPoll.Delivered -> {
+                    running.set(false)
                     store.clearPending()
                     onPairing(
                         PairingSnapshot(
@@ -112,11 +126,13 @@ class PairingCoordinator(
                     return
                 }
                 PairingPoll.Denied -> {
+                    running.set(false)
                     store.clearPending()
                     onPairing(PairingSnapshot(status = PairingStatus.DENIED))
                     return
                 }
                 PairingPoll.Expired -> {
+                    running.set(false)
                     store.clearPending()
                     onPairing(PairingSnapshot(status = PairingStatus.EXPIRED))
                     return
@@ -124,6 +140,7 @@ class PairingCoordinator(
             }
             Thread.sleep(pollMillis)
         }
+        running.set(false)
         if (!cancelled.get()) {
             store.clearPending()
             onPairing(PairingSnapshot(status = PairingStatus.EXPIRED))
@@ -150,6 +167,7 @@ class PairingCoordinator(
             )
             store.save(stored)
             store.clearPending()
+            running.set(false)
             onPairing(
                 PairingSnapshot(
                     pending.code,
@@ -158,6 +176,9 @@ class PairingCoordinator(
                 )
             )
             onEnrolled(stored)
-        }.onFailure { onError("Could not complete enrolment") }
+        }.onFailure {
+            running.set(false)
+            onError("Could not complete enrolment")
+        }
     }
 }

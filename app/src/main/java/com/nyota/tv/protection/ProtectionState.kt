@@ -7,6 +7,7 @@ enum class ProtectionState(val label: String) {
     CONNECTING("Connecting"),
     CONNECTED("Connected"),
     RECONNECTING("Reconnecting"),
+    DISCONNECTING("Disconnecting"),
     ERROR("Error"),
     VPN_CONFLICT("VPN conflict"),
     REVOKED("Revoked")

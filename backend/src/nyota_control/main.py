@@ -58,6 +58,7 @@ def create_app(
     adguard_client=None,
 ) -> FastAPI:
     settings = settings or get_settings()
+    settings.validate_network_contract()
     engine = build_engine(settings.database_url)
     session_factory = build_session_factory(engine)
 

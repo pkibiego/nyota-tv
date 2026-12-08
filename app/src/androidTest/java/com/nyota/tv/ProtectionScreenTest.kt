@@ -30,6 +30,7 @@ class ProtectionScreenTest {
             override fun disconnect() = Unit
             override fun retry() = Unit
             override fun reset() = Unit
+            override fun rePair() = Unit
             override fun backHome() = Unit
         }
     )
@@ -91,12 +92,12 @@ class ProtectionScreenTest {
                 view.findViewById<TextView>(R.id.protection_dns_status).text.toString()
             )
             assertEquals(
-                "DNS check failed",
-                view.findViewById<TextView>(R.id.protection_detail).text.toString()
+                "VPN connected — DNS filtering needs attention",
+                view.findViewById<TextView>(R.id.protection_outcome).text.toString()
             )
             assertEquals(
                 View.VISIBLE,
-                view.findViewById<View>(R.id.protection_disconnect).visibility
+                view.findViewById<View>(R.id.protection_retry).visibility
             )
         }
     }

@@ -10,9 +10,12 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.nyota.tv.R
+import com.nyota.tv.protection.ProtectionAction
 import com.nyota.tv.protection.ProtectionActions
 import com.nyota.tv.protection.ProtectionSnapshot
 import com.nyota.tv.protection.ProtectionState
+import com.nyota.tv.protection.ProtectionSummaryPolicy
+import com.nyota.tv.protection.ProtectionTone
 import com.nyota.tv.protection.model.PairingStatus
 import com.nyota.tv.ui.LauncherSectionView
 
@@ -22,13 +25,38 @@ class ProtectionScreenView(
 ) : ScrollView(context), LauncherSectionView {
 
     private val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val outcome = TextView(context).apply {
+        id = R.id.protection_outcome
+        textSize = 26f
+        setTextColor(context.getColor(R.color.nyota_text_primary))
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+    private val outcomeDetail = TextView(context).apply {
+        id = R.id.protection_outcome_detail
+        textSize = 15f
+        setTextColor(context.getColor(R.color.nyota_text_secondary))
+    }
+    private val outcomeCard = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(20), dp(18), dp(20), dp(18))
+        background = GradientDrawable().apply {
+            cornerRadius = dp(14).toFloat()
+            setColor(context.getColor(R.color.nyota_surface))
+            setStroke(dp(1), context.getColor(R.color.nyota_surface_elevated))
+        }
+        addView(outcome)
+        addView(outcomeDetail, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(6) })
+    }
     private val tunnelStatus = statusValue(R.id.protection_tunnel_status)
     private val dnsStatus = statusValue(R.id.protection_dns_status)
     private val backendStatus = statusValue(R.id.protection_backend_status)
-    private val detail = TextView(context).apply {
-        id = R.id.protection_detail
+    private val identity = TextView(context).apply {
+        id = R.id.protection_identity
         textSize = 13f
-        setTextColor(context.getColor(R.color.nyota_text_secondary))
+        setTextColor(context.getColor(R.color.nyota_text_muted))
     }
     private val code = TextView(context).apply {
         id = R.id.protection_code_text
@@ -50,29 +78,32 @@ class ProtectionScreenView(
     private val retry = button(R.id.protection_retry, "Retry") { actions.retry() }
     private val reset = button(R.id.protection_reset, "Reset protection") { actions.reset() }
     private val back = button(R.id.protection_back_home, "Back to Home") { actions.backHome() }
+    private var currentAction: ProtectionAction = ProtectionAction.NONE
 
     init {
         isFillViewport = false
         overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        content.addView(title("Protection", 30f), matchWrap(top = dp(4)))
-        content.addView(
-            body("DNS filtering through Nyota Control over a WireGuard tunnel."),
-            matchWrap(top = dp(8))
-        )
-        content.addView(statusRow("VPN tunnel", tunnelStatus), matchWrap(top = dp(18)))
-        content.addView(statusRow("DNS filtering", dnsStatus), matchWrap(top = dp(8)))
-        content.addView(statusRow("Nyota Control backend", backendStatus), matchWrap(top = dp(8)))
-        content.addView(detail, matchWrap(top = dp(10)))
-        content.addView(pairButton, wrapWrap(top = dp(18)))
+        content.addView(title("Protection Centre", 30f), matchWrap(top = dp(4)))
+        content.addView(outcomeCard, matchWrap(top = dp(12)))
+
+        content.addView(pairButton, wrapWrap(top = dp(14)))
         content.addView(code, matchWrap(top = dp(12)))
         content.addView(pairStatus, matchWrap(top = dp(4)))
         content.addView(cancelPair, wrapWrap(top = dp(8)))
         content.addView(allowVpn, wrapWrap(top = dp(8)))
         content.addView(connect, wrapWrap(top = dp(8)))
-        content.addView(disconnect, wrapWrap(top = dp(8)))
         content.addView(retry, wrapWrap(top = dp(8)))
-        content.addView(reset, wrapWrap(top = dp(8)))
+        content.addView(disconnect, wrapWrap(top = dp(8)))
+
+        content.addView(statusRow("VPN tunnel", tunnelStatus), matchWrap(top = dp(18)))
+        content.addView(statusRow("DNS filtering", dnsStatus), matchWrap(top = dp(8)))
+        content.addView(statusRow("Nyota Control", backendStatus), matchWrap(top = dp(8)))
+        content.addView(identity, matchWrap(top = dp(10)))
+
+        content.addView(heading("More actions"), matchWrap(top = dp(20)))
+        content.addView(reset, wrapWrap(top = dp(6)))
+        content.addView(back, wrapWrap(top = dp(8)))
 
         content.addView(heading("What DNS-only protection means"), matchWrap(top = dp(22)))
         content.addView(
@@ -87,64 +118,89 @@ class ProtectionScreenView(
             bullet("Private DNS and app-level DoH/DoT may bypass filtering."),
             matchWrap()
         )
-        content.addView(back, wrapWrap(top = dp(22)))
     }
 
     fun bind(snapshot: ProtectionSnapshot) {
+        val summary = ProtectionSummaryPolicy.summarize(snapshot)
+        currentAction = summary.action
+        outcome.text = summary.title
+        outcomeDetail.text = summary.detail
+        val toneColour = when (summary.tone) {
+            ProtectionTone.SUCCESS -> R.color.nyota_success
+            ProtectionTone.WARNING -> R.color.nyota_warning
+            ProtectionTone.ERROR -> R.color.nyota_error
+            ProtectionTone.NEUTRAL -> R.color.nyota_text_primary
+        }
+        outcome.setTextColor(context.getColor(toneColour))
+        outcomeCard.contentDescription = "${summary.title}. ${summary.detail}"
+
         tunnelStatus.text = snapshot.tunnel.label
         dnsStatus.text = snapshot.dns.label
         backendStatus.text = snapshot.backend.label
-        detail.text = snapshot.detail.orEmpty()
-        detail.visibility = if (snapshot.detail == null) View.GONE else View.VISIBLE
+        identity.text = listOfNotNull(
+            snapshot.assignedAddress?.let { "Address $it" },
+            snapshot.policy?.let { "Policy $it" }
+        ).joinToString(" · ").ifBlank { "No protection identity yet" }
 
         val pairing = snapshot.pairing
         val waiting = pairing.status == PairingStatus.WAITING_FOR_ADMIN
         code.text = pairing.code.orEmpty()
         code.visibility = if (waiting) View.VISIBLE else View.GONE
         pairStatus.text = when (pairing.status) {
-            PairingStatus.REQUESTING -> "Requesting a code…"
             PairingStatus.WAITING_FOR_ADMIN -> "Waiting for an administrator"
-            PairingStatus.DENIED -> "Pairing was denied"
-            PairingStatus.EXPIRED -> "Pairing expired"
-            PairingStatus.ERROR -> pairing.detail ?: "Pairing failed"
             else -> ""
         }
         pairStatus.visibility = if (pairStatus.text.isBlank()) View.GONE else View.VISIBLE
-        cancelPair.visibility = if (waiting) View.VISIBLE else View.GONE
+        cancelPair.visibility =
+            if (summary.action == ProtectionAction.CANCEL_PAIRING) View.VISIBLE else View.GONE
 
-        pairButton.isEnabled = snapshot.tunnel == ProtectionState.NOT_CONFIGURED &&
-            pairing.status == PairingStatus.IDLE
-        val configured = snapshot.tunnel != ProtectionState.NOT_CONFIGURED ||
-            snapshot.backend != ProtectionState.NOT_CONFIGURED
+        pairButton.visibility =
+            if (summary.action == ProtectionAction.PAIR ||
+                summary.action == ProtectionAction.RE_PAIR
+            ) View.VISIBLE else View.GONE
+        pairButton.text = when (summary.action) {
+            ProtectionAction.RE_PAIR -> "Re-pair this TV"
+            else -> when (pairing.status) {
+                PairingStatus.DENIED -> "Try again"
+                PairingStatus.EXPIRED -> "Generate a new code"
+                PairingStatus.ERROR -> "Retry pairing"
+                else -> "Pair this TV"
+            }
+        }
+        pairButton.setOnClickListener {
+            when (currentAction) {
+                ProtectionAction.RE_PAIR -> actions.rePair()
+                ProtectionAction.PAIR -> actions.pair()
+                else -> Unit
+            }
+        }
+
         allowVpn.visibility =
-            if (snapshot.tunnel == ProtectionState.PERMISSION_REQUIRED) View.VISIBLE else View.GONE
-        connect.visibility = if (configured && snapshot.tunnel in setOf(
-                ProtectionState.DISCONNECTED,
-                ProtectionState.ERROR,
-                ProtectionState.REVOKED
-            )
-        ) View.VISIBLE else View.GONE
+            if (summary.action == ProtectionAction.ALLOW_VPN) View.VISIBLE else View.GONE
+        connect.visibility =
+            if (summary.action == ProtectionAction.CONNECT) View.VISIBLE else View.GONE
+        retry.visibility =
+            if (summary.action == ProtectionAction.RETRY) View.VISIBLE else View.GONE
         disconnect.visibility = if (snapshot.tunnel in setOf(
-                ProtectionState.CONNECTING,
                 ProtectionState.CONNECTED,
                 ProtectionState.RECONNECTING
             )
         ) View.VISIBLE else View.GONE
-        retry.visibility = if (snapshot.tunnel == ProtectionState.ERROR ||
-            snapshot.tunnel == ProtectionState.VPN_CONFLICT
-        ) View.VISIBLE else View.GONE
-        reset.visibility = if (snapshot.tunnel == ProtectionState.REVOKED ||
-            snapshot.tunnel == ProtectionState.ERROR
-        ) View.VISIBLE else View.GONE
+        reset.visibility = if (snapshot.tunnel in setOf(
+                ProtectionState.NOT_CONFIGURED,
+                ProtectionState.REVOKED
+            )
+        ) View.GONE else View.VISIBLE
     }
 
     override val root: View get() = this
 
     override fun focusFirst() {
         when {
-            pairButton.isEnabled -> pairButton.requestFocus()
+            pairButton.visibility == View.VISIBLE -> pairButton.requestFocus()
             allowVpn.visibility == View.VISIBLE -> allowVpn.requestFocus()
             connect.visibility == View.VISIBLE -> connect.requestFocus()
+            retry.visibility == View.VISIBLE -> retry.requestFocus()
             else -> back.requestFocus()
         }
     }
@@ -196,13 +252,17 @@ class ProtectionScreenView(
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
+    private fun bullet(text: String): TextView = TextView(context).apply {
+        this.text = "•  $text"
+        textSize = 14f
+        setTextColor(context.getColor(R.color.nyota_text_secondary))
+    }
+
     private fun body(text: String): TextView = TextView(context).apply {
         this.text = text
         textSize = 14f
         setTextColor(context.getColor(R.color.nyota_text_secondary))
     }
-
-    private fun bullet(text: String): TextView = body("•  $text")
 
     private fun matchWrap(top: Int = 0) = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,

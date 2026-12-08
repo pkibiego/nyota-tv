@@ -32,8 +32,8 @@ class MainActivityTest {
                     activity.findViewById<TextView>(R.id.status_protection)
                         .text.toString().contains("Not configured")
                 )
-                assertTrue(
-                    activity.findViewById<GridLayout>(R.id.home_apps_grid).childCount > 0
+                assertNotNull(
+                    activity.findViewById<View>(R.id.home_recents_hint)
                 )
             }
         }

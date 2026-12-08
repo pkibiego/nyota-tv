@@ -139,12 +139,18 @@ class ProtectionService : Service() {
                             current.tunnel.name,
                             current.dns.name
                         )
+                        manager.noteBackendSuccess()
                         if (version != stored.config.configVersion) {
                             manager.syncConfig()
                         }
                     }.onFailure { error ->
-                        if (error is ApiException.Unauthorized) manager.syncConfig()
+                        if (error is ApiException.Unauthorized) {
+                            manager.syncConfig()
+                        } else {
+                            manager.noteBackendFailure()
+                        }
                     }
+                    manager.recheckDns()
                 }
                 handler.postDelayed(this, 60_000)
             }

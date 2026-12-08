@@ -70,10 +70,7 @@ class NavRailView(context: Context) : LinearLayout(context) {
                 onSectionSelected(section)
                 onSectionEntered(section)
             }
-            setOnFocusChangeListener { _, hasFocus ->
-                if (hasFocus) onSectionSelected(section)
-                refresh()
-            }
+            setOnFocusChangeListener { _, _ -> refresh() }
             setOnKeyListener { _, keyCode, event ->
                 if (event.action == KeyEvent.ACTION_UP &&
                     (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || keyCode == KeyEvent.KEYCODE_DPAD_CENTER)

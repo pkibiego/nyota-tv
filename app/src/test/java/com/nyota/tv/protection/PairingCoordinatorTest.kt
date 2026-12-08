@@ -48,6 +48,19 @@ class PairingCoordinatorTest {
     }
 
     @Test
+    fun deniedPairingCanBeRetried() {
+        api.poll = PairingPoll.Denied
+        val coordinator = coordinator()
+        coordinator.start("Living Room", "0.2.0", "9")
+        assertTrue(done.await(5, TimeUnit.SECONDS))
+        api.poll = PairingPoll.Pending(System.currentTimeMillis() + 600_000)
+        coordinator.start("Living Room", "0.2.0", "9")
+        Thread.sleep(300)
+        assertEquals(2, api.requests)
+        assertEquals(PairingStatus.WAITING_FOR_ADMIN, last)
+    }
+
+    @Test
     fun deniedPairingStops() {
         api.poll = PairingPoll.Denied
         coordinator().start("Living Room", "0.2.0", "9")
@@ -57,13 +70,17 @@ class PairingCoordinatorTest {
 
     private class FakeApi : NyotaApi {
         var poll: PairingPoll = PairingPoll.Pending(System.currentTimeMillis() + 600_000)
+        var requests = 0
 
         override fun requestPairing(
             displayName: String,
             publicKey: String,
             appVersion: String,
             androidVersion: String
-        ) = PairingCreated("K7M4-P9Q2", "poll", System.currentTimeMillis() + 600_000)
+        ): PairingCreated {
+            requests++
+            return PairingCreated("K7M4-P9Q2", "poll", System.currentTimeMillis() + 600_000)
+        }
 
         override fun pollPairing(code: String, pollToken: String) = poll
 

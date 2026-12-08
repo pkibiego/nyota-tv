@@ -8,5 +8,6 @@ interface ProtectionActions {
     fun disconnect()
     fun retry()
     fun reset()
+    fun rePair()
     fun backHome()
 }

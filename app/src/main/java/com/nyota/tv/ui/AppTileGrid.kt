@@ -21,10 +21,13 @@ class AppTileGrid(context: Context) : GridLayout(context) {
         onLaunch: (AppInfo) -> Unit,
         onToggleFavourite: (AppInfo) -> Unit
     ) {
+        val focusedPackage = (findFocus() as? android.view.View)?.tag as? String
         removeAllViews()
         columnCount = columns
+        val tiles = mutableMapOf<String, AppTileView>()
         apps.forEach { app ->
             val tile = AppTileView(context).apply {
+                tag = app.packageName
                 bind(app, app.packageName in favourites)
                 setOnClickListener { onLaunch(app) }
                 setOnLongClickListener {
@@ -38,12 +41,16 @@ class AppTileGrid(context: Context) : GridLayout(context) {
                     handled
                 }
             }
+            tiles[app.packageName] = tile
             addView(tile, LayoutParams().apply {
                 width = tileWidthPx
                 height = dp(132)
                 columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1)
                 setMargins(dp(5), dp(5), dp(5), dp(5))
             })
+        }
+        if (focusedPackage != null) {
+            post { tiles[focusedPackage]?.requestFocus() }
         }
     }
 

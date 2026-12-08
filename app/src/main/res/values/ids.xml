@@ -19,6 +19,7 @@
     <item name="home_protection_status" type="id" />
     <item name="home_protection_button" type="id" />
     <item name="home_apps_grid" type="id" />
+    <item name="home_recents_hint" type="id" />
     <item name="home_view_all_apps" type="id" />
     <item name="all_apps_count" type="id" />
     <item name="filter_all" type="id" />
@@ -43,6 +44,9 @@
     <item name="protection_retry" type="id" />
     <item name="protection_reset" type="id" />
     <item name="protection_detail" type="id" />
+    <item name="protection_outcome" type="id" />
+    <item name="protection_outcome_detail" type="id" />
+    <item name="protection_identity" type="id" />
     <item name="quick_wifi" type="id" />
     <item name="quick_bluetooth" type="id" />
     <item name="quick_display" type="id" />

@@ -12,6 +12,7 @@ import android.widget.TextView
 import com.nyota.tv.R
 import com.nyota.tv.data.AppInfo
 import com.nyota.tv.protection.ProtectionSnapshot
+import com.nyota.tv.protection.ProtectionSummaryPolicy
 import com.nyota.tv.ui.AppTileGrid
 import com.nyota.tv.ui.LauncherLayout
 import com.nyota.tv.ui.LauncherSectionView
@@ -48,16 +49,24 @@ class HomeScreenView(
         isFocusable = true
         setOnClickListener { onOpenProtection() }
     }
-    private val appsGrid = AppTileGrid(context).apply { id = R.id.home_apps_grid }
+    private val recentsGrid = AppTileGrid(context).apply { id = R.id.home_apps_grid }
+    private val recentsHint = TextView(context).apply {
+        id = R.id.home_recents_hint
+        text = "Apps you open will appear here."
+        textSize = 13f
+        setTextColor(context.getColor(R.color.nyota_text_muted))
+        setPadding(dp(4), dp(8), dp(4), dp(8))
+    }
     private val viewAllButton = Button(context).apply {
         id = R.id.home_view_all_apps
-        text = "View all apps"
+        text = "Browse all apps"
         isFocusable = true
         setOnClickListener { onOpenAllApps() }
     }
 
     private var apps: List<AppInfo> = emptyList()
     private var favourites: Set<String> = emptySet()
+    private var recents: List<String> = emptyList()
 
     init {
         isFillViewport = false
@@ -66,9 +75,15 @@ class HomeScreenView(
         build()
     }
 
-    fun bind(apps: List<AppInfo>, favourites: Set<String>, snapshot: ProtectionSnapshot) {
+    fun bind(
+        apps: List<AppInfo>,
+        favourites: Set<String>,
+        recents: List<String>,
+        snapshot: ProtectionSnapshot
+    ) {
         this.apps = apps
         this.favourites = favourites
+        this.recents = recents
         render(snapshot)
     }
 
@@ -77,7 +92,7 @@ class HomeScreenView(
     override fun focusFirst() {
         when {
             favouritesGrid.childCount > 0 -> favouritesGrid.getChildAt(0).requestFocus()
-            appsGrid.childCount > 0 -> appsGrid.getChildAt(0).requestFocus()
+            recentsGrid.childCount > 0 -> recentsGrid.getChildAt(0).requestFocus()
             else -> protectionButton.requestFocus()
         }
     }
@@ -104,8 +119,9 @@ class HomeScreenView(
         card.addView(protectionButton, wrapWrap(top = dp(10)))
         content.addView(card, matchWrap(top = dp(16)))
 
-        content.addView(heading("All applications"), matchHeight(dp(30), top = dp(16)))
-        content.addView(appsGrid, matchWrap())
+        content.addView(heading("Recently opened"), matchHeight(dp(30), top = dp(16)))
+        content.addView(recentsHint, matchWrap())
+        content.addView(recentsGrid, matchWrap())
         content.addView(viewAllButton, wrapWrap(top = dp(8)))
     }
 
@@ -124,15 +140,18 @@ class HomeScreenView(
         favouritesGrid.visibility = if (hasFavourites) View.VISIBLE else View.GONE
         favouritesGrid.bind(favouriteApps, favourites, columns, tileWidth, onLaunch, onToggleFavourite)
 
-        appsGrid.bind(apps.take(columns), favourites, columns, tileWidth, onLaunch, onToggleFavourite)
-        protectionStatus.text = "● ${snapshot.tunnel.label}"
-        protectionSummary.text = when (snapshot.tunnel) {
-            com.nyota.tv.protection.ProtectionState.CONNECTED ->
-                "DNS filtering is active. Video and ordinary traffic stay direct."
-            com.nyota.tv.protection.ProtectionState.NOT_CONFIGURED ->
-                "DNS-only filtering is not set up. Video and ordinary traffic never pass through the VPS."
-            else -> snapshot.detail ?: "Protection needs attention."
-        }
+        val byPackage = apps.associateBy { it.packageName }
+        val recentApps = recents
+            .mapNotNull { byPackage[it] }
+            .filter { it.packageName !in favourites }
+            .take(columns * 2)
+        recentsHint.visibility = if (recentApps.isEmpty()) View.VISIBLE else View.GONE
+        recentsGrid.visibility = if (recentApps.isEmpty()) View.GONE else View.VISIBLE
+        recentsGrid.bind(recentApps, favourites, columns, tileWidth, onLaunch, onToggleFavourite)
+
+        val summary = ProtectionSummaryPolicy.summarize(snapshot)
+        protectionStatus.text = "● ${summary.title}"
+        protectionSummary.text = summary.detail
     }
 
     private fun title(text: String, size: Float): TextView = TextView(context).apply {

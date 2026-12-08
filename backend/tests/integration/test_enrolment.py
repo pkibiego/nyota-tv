@@ -49,9 +49,9 @@ def test_redeem_creates_device_credential_and_peer(client, db_session):
     assert redeemed.status_code == 201
     body = redeemed.json()
     assert body["api_token"]
-    assert body["config"]["address"] == "10.66.0.2/32"
-    assert body["config"]["dns"] == "10.66.0.1"
-    assert body["config"]["allowed_ips"] == "10.66.0.1/32"
+    assert body["config"]["address"] == "10.67.0.2/32"
+    assert body["config"]["dns"] == "10.67.0.1"
+    assert body["config"]["allowed_ips"] == "10.67.0.1/32"
     assert body["config"]["endpoint"] == "nyota.tands.co.ke:51821"
 
     refreshed = client.get("/api/v1/admin/enrolment-tokens")

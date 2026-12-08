@@ -13,6 +13,7 @@ import android.widget.Toast
 import com.nyota.tv.data.AppInfo
 import com.nyota.tv.data.AppRepository
 import com.nyota.tv.data.FavoritesStore
+import com.nyota.tv.data.RecentsStore
 import com.nyota.tv.protection.ProtectionActions
 import com.nyota.tv.protection.ProtectionSnapshot
 import com.nyota.tv.protection.ProtectionState
@@ -35,6 +36,7 @@ class MainActivity : android.app.Activity() {
 
     private lateinit var appRepository: AppRepository
     private lateinit var favoritesStore: FavoritesStore
+    private lateinit var recentsStore: RecentsStore
     private lateinit var protectionManager: ProtectionManager
     private lateinit var statusBar: StatusBarView
     private lateinit var navRail: NavRailView
@@ -58,6 +60,7 @@ class MainActivity : android.app.Activity() {
         super.onCreate(savedInstanceState)
         appRepository = AppRepository(this)
         favoritesStore = FavoritesStore(this)
+        recentsStore = RecentsStore(this)
         protectionManager = (application as NyotaApplication).protectionManager
         connectivityMonitor = ConnectivityMonitor(this)
         settingsLauncher = SettingsLauncher(this)
@@ -222,6 +225,11 @@ class MainActivity : android.app.Activity() {
             ProtectionService.stop(this@MainActivity)
         }
 
+        override fun rePair() {
+            protectionManager.rePair("Nyota TV")
+            ProtectionService.stop(this@MainActivity)
+        }
+
         override fun backHome() = showSection(Section.HOME, focus = true)
     }
 
@@ -251,19 +259,26 @@ class MainActivity : android.app.Activity() {
         val favourites = favoritesStore.getFavorites()
         val snapshot = protectionManager.snapshot()
         statusBar.setProtection(snapshot)
-        homeScreen?.bind(apps, favourites, snapshot)
+        homeScreen?.bind(apps, favourites, recentsStore.packages(), snapshot)
         allAppsScreen?.bind(apps, favourites)
         protectionScreen?.bind(snapshot)
     }
 
     private fun refreshProtection(snapshot: ProtectionSnapshot) {
         statusBar.setProtection(snapshot)
-        homeScreen?.bind(apps, favoritesStore.getFavorites(), snapshot)
+        homeScreen?.bind(
+            apps,
+            favoritesStore.getFavorites(),
+            recentsStore.packages(),
+            snapshot
+        )
         protectionScreen?.bind(snapshot)
     }
 
     private fun launchApp(app: AppInfo) {
-        if (!appRepository.launch(app.packageName)) {
+        if (appRepository.launch(app.packageName)) {
+            recentsStore.record(app.packageName)
+        } else {
             Toast.makeText(this, "Unable to launch ${app.label}", Toast.LENGTH_SHORT).show()
         }
     }

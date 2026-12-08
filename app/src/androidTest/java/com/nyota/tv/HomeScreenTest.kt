@@ -1,7 +1,6 @@
 package com.nyota.tv
 
 import android.view.View
-import android.widget.GridLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,10 +20,8 @@ class HomeScreenTest {
                 assertNotNull(activity.findViewById<View>(R.id.home_protection_button))
 
                 val status = activity.findViewById<TextView>(R.id.home_protection_status)
-                assertTrue(status.text.toString().contains("Not configured"))
-
-                val preview = activity.findViewById<GridLayout>(R.id.home_apps_grid)
-                assertTrue("device must expose at least one app for the preview", preview.childCount > 0)
+                assertTrue(status.text.toString().contains("not been set up"))
+                assertNotNull(activity.findViewById<View>(R.id.home_recents_hint))
             }
         }
     }

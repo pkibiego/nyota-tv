@@ -55,7 +55,9 @@ admin authorisation, on-device WireGuard key generation, Android Keystore
 storage, DNS-only tunnel routing, heartbeats/config-version sync and real
 Protection Centre states. The backend pairing endpoints and admin pending-device
 section are deployed on `production server`. See
-[`docs/nyota-protect-runbook.md`](docs/nyota-protect-runbook.md). Release signing is configured with a local keystore; the signed release APK
+[`docs/nyota-protect-runbook.md`](docs/nyota-protect-runbook.md). A subsequent
+P0 and TV UX refinement is recorded in
+[`docs/nyota-refinement-notes.md`](docs/nyota-refinement-notes.md). Release signing is configured with a local keystore; the signed release APK
 builds and verifies. Distribution stays sideload-only.
 
 ## Requirements

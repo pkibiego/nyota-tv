@@ -29,6 +29,7 @@ import com.wireguard.crypto.Key
 import java.net.InetAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 class ProtectionManager(context: Context) {
     private val appContext = context.applicationContext
@@ -40,6 +41,7 @@ class ProtectionManager(context: Context) {
     private val handler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
     private val listeners = CopyOnWriteArrayList<(ProtectionSnapshot) -> Unit>()
+    private val generation = AtomicInteger(0)
     private var pairingSnapshot = PairingSnapshot()
     private var snapshot = ProtectionSnapshot()
 
@@ -112,6 +114,7 @@ class ProtectionManager(context: Context) {
     fun connect() = connect(force = false)
 
     private fun connect(force: Boolean) {
+        if (snapshot.tunnel == ProtectionState.REVOKED) return
         if (!force && (snapshot.tunnel == ProtectionState.CONNECTING ||
                 snapshot.tunnel == ProtectionState.CONNECTED)
         ) {
@@ -134,7 +137,9 @@ class ProtectionManager(context: Context) {
             return
         }
         publish(snapshot.copy(tunnel = ProtectionState.CONNECTING, detail = null))
+        val operation = generation.get()
         executor.execute {
+            if (generation.get() != operation) return@execute
             runCatching {
                 backend.setState(tunnel, Tunnel.State.UP, buildConfig(stored))
                 waitForHandshake(stored.config)
@@ -156,9 +161,12 @@ class ProtectionManager(context: Context) {
     }
 
     fun disconnect() {
+        val operation = generation.incrementAndGet()
         store.load()?.let { store.save(it.copy(autoConnect = false)) }
+        publish(snapshot.copy(tunnel = ProtectionState.DISCONNECTING, detail = null))
         executor.execute {
             runCatching { backend.setState(tunnel, Tunnel.State.DOWN, null) }
+            if (generation.get() != operation) return@execute
             publish(
                 snapshot.copy(
                     tunnel = ProtectionState.DISCONNECTED,
@@ -168,20 +176,33 @@ class ProtectionManager(context: Context) {
         }
     }
 
-    fun reset() {
-        disconnect()
-        store.clear()
-        store.clearPending()
-        identity.clear()
-        pairingSnapshot = PairingSnapshot()
-        publish(ProtectionSnapshot())
+    fun reset(onComplete: (() -> Unit)? = null) {
+        val operation = generation.incrementAndGet()
+        coordinator.cancel()
+        publish(snapshot.copy(tunnel = ProtectionState.DISCONNECTING, detail = null))
+        executor.execute {
+            runCatching { backend.setState(tunnel, Tunnel.State.DOWN, null) }
+            if (generation.get() != operation) return@execute
+            store.clear()
+            store.clearPending()
+            identity.clear()
+            pairingSnapshot = PairingSnapshot()
+            publish(ProtectionSnapshot())
+            onComplete?.let { handler.post(it) }
+        }
+    }
+
+    fun rePair(displayName: String) {
+        reset { pair(displayName) }
     }
 
     fun syncConfig() {
         val stored = store.load() ?: return
+        val operation = generation.get()
         executor.execute {
             runCatching { api.fetchConfig(stored.apiToken) }
                 .onSuccess { fresh ->
+                    if (generation.get() != operation) return@onSuccess
                     if (fresh.configVersion != stored.config.configVersion) {
                         val problem = ConfigValidator.validate(fresh)
                         if (problem == null) {
@@ -189,9 +210,15 @@ class ProtectionManager(context: Context) {
                             connect(force = true)
                         }
                     }
-                    publish(snapshot.copy(backend = ProtectionState.CONNECTED))
+                    publish(
+                        snapshot.copy(
+                            backend = ProtectionState.CONNECTED,
+                            lastBackendSuccessMillis = System.currentTimeMillis()
+                        )
+                    )
                 }
                 .onFailure { error ->
+                    if (generation.get() != operation) return@onFailure
                     val revoked = error is ApiException.Unauthorized
                     if (revoked) {
                         runCatching { backend.setState(tunnel, Tunnel.State.DOWN, null) }
@@ -239,9 +266,10 @@ class ProtectionManager(context: Context) {
                     snapshot.copy(
                         tunnel = ProtectionState.CONNECTED,
                         dns = if (dnsOk) ProtectionState.CONNECTED else ProtectionState.ERROR,
-                        backend = ProtectionState.CONNECTED,
+                        backend = snapshot.backend,
                         detail = if (dnsOk) null else "DNS check failed",
                         lastHandshakeMillis = handshake,
+                        lastDnsVerifiedMillis = if (dnsOk) System.currentTimeMillis() else null,
                         configVersion = config.configVersion,
                         policy = config.policy,
                         assignedAddress = config.address,
@@ -264,6 +292,38 @@ class ProtectionManager(context: Context) {
         // DNS again. This lets a revoked device receive its 401 instead of
         // failing DNS forever through a dead resolver route.
         syncConfig()
+    }
+
+    fun recheckDns() {
+        val stored = store.load() ?: return
+        if (snapshot.tunnel != ProtectionState.CONNECTED) return
+        val operation = generation.get()
+        executor.execute {
+            if (generation.get() != operation) return@execute
+            val ok = DnsProbe.check(stored.config.dns)
+            publish(
+                snapshot.copy(
+                    dns = if (ok) ProtectionState.CONNECTED else ProtectionState.ERROR,
+                    lastDnsVerifiedMillis = if (ok) System.currentTimeMillis() else null,
+                    detail = if (ok) null else "DNS check failed"
+                )
+            )
+        }
+    }
+
+    fun noteBackendSuccess() {
+        if (snapshot.tunnel == ProtectionState.REVOKED) return
+        publish(
+            snapshot.copy(
+                backend = ProtectionState.CONNECTED,
+                lastBackendSuccessMillis = System.currentTimeMillis()
+            )
+        )
+    }
+
+    fun noteBackendFailure() {
+        if (snapshot.tunnel == ProtectionState.REVOKED) return
+        publish(snapshot.copy(backend = ProtectionState.ERROR, detail = "Backend unavailable"))
     }
 
     private fun refreshState() {

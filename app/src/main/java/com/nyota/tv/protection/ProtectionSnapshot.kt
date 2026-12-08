@@ -13,5 +13,7 @@ data class ProtectionSnapshot(
     val assignedAddress: String? = null,
     val endpoint: String? = null,
     val lastHandshakeMillis: Long? = null,
+    val lastDnsVerifiedMillis: Long? = null,
+    val lastBackendSuccessMillis: Long? = null,
     val pairing: PairingSnapshot = PairingSnapshot()
 )
