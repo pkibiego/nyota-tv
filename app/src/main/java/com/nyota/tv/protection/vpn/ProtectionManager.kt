@@ -43,6 +43,19 @@ class ProtectionManager(context: Context) {
     private var pairingSnapshot = PairingSnapshot()
     private var snapshot = ProtectionSnapshot()
 
+    init {
+        store.load()?.let { stored ->
+            snapshot = ProtectionSnapshot(
+                tunnel = ProtectionState.DISCONNECTED,
+                backend = ProtectionState.NOT_CONFIGURED,
+                configVersion = stored.config.configVersion,
+                policy = stored.config.policy,
+                assignedAddress = stored.config.address,
+                endpoint = stored.config.endpoint
+            )
+        }
+    }
+
     val coordinator = PairingCoordinator(
         api = api,
         store = store,
@@ -96,9 +109,11 @@ class ProtectionManager(context: Context) {
 
     fun cancelPairing() = coordinator.cancel()
 
-    fun connect() {
-        if (snapshot.tunnel == ProtectionState.CONNECTING ||
-            snapshot.tunnel == ProtectionState.CONNECTED
+    fun connect() = connect(force = false)
+
+    private fun connect(force: Boolean) {
+        if (!force && (snapshot.tunnel == ProtectionState.CONNECTING ||
+                snapshot.tunnel == ProtectionState.CONNECTED)
         ) {
             return
         }
@@ -177,8 +192,7 @@ class ProtectionManager(context: Context) {
                         val problem = ConfigValidator.validate(fresh)
                         if (problem == null) {
                             store.save(stored.copy(config = fresh))
-                            disconnect()
-                            connect()
+                            connect(force = true)
                         }
                     }
                     publish(snapshot.copy(backend = ProtectionState.CONNECTED))
@@ -244,12 +258,18 @@ class ProtectionManager(context: Context) {
             }
             Thread.sleep(1_000)
         }
+        runCatching { backend.setState(tunnel, Tunnel.State.DOWN, null) }
         publish(
             snapshot.copy(
                 tunnel = ProtectionState.ERROR,
+                dns = ProtectionState.DISCONNECTED,
                 detail = "Tunnel handshake timed out"
             )
         )
+        // With the tunnel down, the API host resolves through the TV's normal
+        // DNS again. This lets a revoked device receive its 401 instead of
+        // failing DNS forever through a dead resolver route.
+        syncConfig()
     }
 
     private fun refreshState() {

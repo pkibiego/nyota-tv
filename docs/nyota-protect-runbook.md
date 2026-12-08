@@ -70,6 +70,6 @@ sudo systemctl restart nyota-control
 | Reboot recovery | Pass (service reconnected and handshake observed after reboot) |
 | Network-change recovery | Pass (Wi-Fi off/on; fresh handshake and tun0 route restored) |
 | Another VPN conflict | Not yet verified on device |
-| Revocation blocks reconnect | Not yet verified on device |
+| Revocation blocks reconnect | Pass (server peer removal + credential revocation → Revoked; restored for further testing) |
 | Private key/token absent from logs | Code review pass; device log inspection pending |
 | 720p/1080p/4K layout | 1080p pass; 720p/4K pending |
