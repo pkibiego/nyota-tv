@@ -1,15 +1,14 @@
 import secrets
 from datetime import timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from nyota_control.db.base import new_id, utcnow
-from nyota_control.db.models import Device, DevicePairing
+from nyota_control.db.models import Device, DevicePairing, EnrolmentToken
 from nyota_control.schemas.pairing import PairingRequest
 from nyota_control.security import hash_token, new_token
 from nyota_control.services.audit import record_audit
-from nyota_control.services.enrolment import create_enrolment_token
 
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 PAIRING_TTL = timedelta(minutes=10)
@@ -80,13 +79,35 @@ def pairing_status(
         return "pending", None
     if pairing.approved_by_admin_id is None:
         raise PairingError("Pairing approval is incomplete", 409)
-    token, _ = create_enrolment_token(
-        session,
-        pairing.approved_by_admin_id,
-        pairing.display_name,
-        ttl_minutes=5,
+    token = new_token()
+    session.add(
+        EnrolmentToken(
+            token_hash=hash_token(token),
+            display_name=pairing.display_name,
+            created_by_admin_id=pairing.approved_by_admin_id,
+            created_at=now,
+            expires_at=now + timedelta(minutes=5),
+        )
     )
-    pairing.delivered_at = now
+    claimed = session.execute(
+        update(DevicePairing)
+        .where(
+            DevicePairing.id == pairing.id,
+            DevicePairing.approved_at.is_not(None),
+            DevicePairing.delivered_at.is_(None),
+        )
+        .values(delivered_at=now)
+    )
+    if claimed.rowcount != 1:
+        session.rollback()
+        return "delivered", None
+    record_audit(
+        session,
+        "enrolment_token.create",
+        "device_pairing",
+        target_id=pairing.id,
+        metadata={"display_name": pairing.display_name},
+    )
     session.commit()
     return "approved", token
 
@@ -107,29 +128,61 @@ def approve_pairing(
     )
     if duplicate is not None:
         raise PairingError("Device key already registered", 409)
-    pairing.approved_at = now
-    pairing.approved_by_admin_id = admin_id
-    if display_name:
-        pairing.display_name = display_name.strip()
+    values = {
+        "approved_at": now,
+        "approved_by_admin_id": admin_id,
+    }
+    clean_name = display_name.strip() if display_name else None
+    if clean_name:
+        values["display_name"] = clean_name
+    claimed = session.execute(
+        update(DevicePairing)
+        .where(
+            DevicePairing.id == pairing.id,
+            DevicePairing.approved_at.is_(None),
+            DevicePairing.denied_at.is_(None),
+            DevicePairing.expires_at > now,
+        )
+        .values(**values)
+    )
+    if claimed.rowcount != 1:
+        session.rollback()
+        raise PairingError("Pairing is no longer pending", 409)
     record_audit(
         session,
         "device_pairing.approve",
         "device_pairing",
         actor_admin_id=admin_id,
         target_id=pairing.id,
-        metadata={"display_name": pairing.display_name},
+        metadata={"display_name": clean_name or pairing.display_name},
     )
     session.commit()
+    session.refresh(pairing)
     return pairing
 
 
 def deny_pairing(session: Session, pairing_id: str, admin_id: str) -> DevicePairing:
+    now = utcnow()
     pairing = session.get(DevicePairing, pairing_id)
     if pairing is None:
         raise PairingError("Pairing not found", 404)
     if pairing.approved_at is not None or pairing.denied_at is not None:
         raise PairingError("Pairing is no longer pending", 409)
-    pairing.denied_at = utcnow()
+    if pairing.expires_at <= now:
+        raise PairingError("Pairing has expired", 409)
+    claimed = session.execute(
+        update(DevicePairing)
+        .where(
+            DevicePairing.id == pairing.id,
+            DevicePairing.approved_at.is_(None),
+            DevicePairing.denied_at.is_(None),
+            DevicePairing.expires_at > now,
+        )
+        .values(denied_at=now)
+    )
+    if claimed.rowcount != 1:
+        session.rollback()
+        raise PairingError("Pairing is no longer pending", 409)
     record_audit(
         session,
         "device_pairing.deny",
@@ -138,4 +191,5 @@ def deny_pairing(session: Session, pairing_id: str, admin_id: str) -> DevicePair
         target_id=pairing.id,
     )
     session.commit()
+    session.refresh(pairing)
     return pairing

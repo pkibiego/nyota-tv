@@ -36,62 +36,68 @@ class ProtectionScreenTest {
 
     @Test
     fun notConfiguredShowsPairButton() {
-        val view = screen()
-        view.bind(ProtectionSnapshot())
-        assertEquals(
-            "Not configured",
-            view.findViewById<TextView>(R.id.protection_tunnel_status).text.toString()
-        )
-        assertTrue(view.findViewById<Button>(R.id.protection_setup_button).isEnabled)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view = screen()
+            view.bind(ProtectionSnapshot())
+            assertEquals(
+                "Not configured",
+                view.findViewById<TextView>(R.id.protection_tunnel_status).text.toString()
+            )
+            assertTrue(view.findViewById<Button>(R.id.protection_setup_button).isEnabled)
+        }
     }
 
     @Test
     fun waitingPairingShowsCode() {
-        val view = screen()
-        view.bind(
-            ProtectionSnapshot(
-                pairing = PairingSnapshot(
-                    code = "K7M4-P9Q2",
-                    status = PairingStatus.WAITING_FOR_ADMIN
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view = screen()
+            view.bind(
+                ProtectionSnapshot(
+                    pairing = PairingSnapshot(
+                        code = "K7M4-P9Q2",
+                        status = PairingStatus.WAITING_FOR_ADMIN
+                    )
                 )
             )
-        )
-        assertEquals(
-            "K7M4-P9Q2",
-            view.findViewById<TextView>(R.id.protection_code_text).text.toString()
-        )
-        assertEquals(
-            View.VISIBLE,
-            view.findViewById<View>(R.id.protection_cancel_pairing).visibility
-        )
+            assertEquals(
+                "K7M4-P9Q2",
+                view.findViewById<TextView>(R.id.protection_code_text).text.toString()
+            )
+            assertEquals(
+                View.VISIBLE,
+                view.findViewById<View>(R.id.protection_cancel_pairing).visibility
+            )
+        }
     }
 
     @Test
     fun connectedSnapshotNeverHidesDnsFailure() {
-        val view = screen()
-        view.bind(
-            ProtectionSnapshot(
-                tunnel = ProtectionState.CONNECTED,
-                dns = ProtectionState.ERROR,
-                backend = ProtectionState.CONNECTED,
-                detail = "DNS check failed"
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view = screen()
+            view.bind(
+                ProtectionSnapshot(
+                    tunnel = ProtectionState.CONNECTED,
+                    dns = ProtectionState.ERROR,
+                    backend = ProtectionState.CONNECTED,
+                    detail = "DNS check failed"
+                )
             )
-        )
-        assertEquals(
-            "Connected",
-            view.findViewById<TextView>(R.id.protection_tunnel_status).text.toString()
-        )
-        assertEquals(
-            "Error",
-            view.findViewById<TextView>(R.id.protection_dns_status).text.toString()
-        )
-        assertEquals(
-            "DNS check failed",
-            view.findViewById<TextView>(R.id.protection_detail).text.toString()
-        )
-        assertEquals(
-            View.VISIBLE,
-            view.findViewById<View>(R.id.protection_disconnect).visibility
-        )
+            assertEquals(
+                "Connected",
+                view.findViewById<TextView>(R.id.protection_tunnel_status).text.toString()
+            )
+            assertEquals(
+                "Error",
+                view.findViewById<TextView>(R.id.protection_dns_status).text.toString()
+            )
+            assertEquals(
+                "DNS check failed",
+                view.findViewById<TextView>(R.id.protection_detail).text.toString()
+            )
+            assertEquals(
+                View.VISIBLE,
+                view.findViewById<View>(R.id.protection_disconnect).visibility
+            )
+        }
     }
 }
