@@ -30,7 +30,10 @@ class ProtectionService : Service() {
     private lateinit var connectivity: ConnectivityManager
     private var callback: ConnectivityManager.NetworkCallback? = null
     private val stateListener: (ProtectionSnapshot) -> Unit = { snapshot ->
-        handler.post { updateNotification(snapshot) }
+        handler.post {
+            updateNotification(snapshot)
+            if (snapshot.tunnel == ProtectionState.REVOKED) stopSelf()
+        }
     }
 
     override fun onCreate() {
