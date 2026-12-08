@@ -90,3 +90,4 @@ sudo systemctl restart nyota-control
 | Private key/token absent from logs | Pass (logcat and decrypted-prefs scan found no secret markers; prefs hold only ciphertext) |
 | 720p/1080p/4K layout | 720p, 1080p and 4K pass |
 | Release APK signed with local keystore | Pass (signature verified) |
+| Release APK installed and re-paired | Pass (10.67.0.3; debug identity revoked) |
