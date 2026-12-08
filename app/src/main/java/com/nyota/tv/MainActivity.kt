@@ -1,5 +1,10 @@
 package com.nyota.tv
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.VpnService
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
@@ -8,8 +13,11 @@ import android.widget.Toast
 import com.nyota.tv.data.AppInfo
 import com.nyota.tv.data.AppRepository
 import com.nyota.tv.data.FavoritesStore
-import com.nyota.tv.protection.NotConfiguredProtectionStatus
-import com.nyota.tv.protection.ProtectionStatusProvider
+import com.nyota.tv.protection.ProtectionActions
+import com.nyota.tv.protection.ProtectionSnapshot
+import com.nyota.tv.protection.ProtectionState
+import com.nyota.tv.protection.vpn.ProtectionManager
+import com.nyota.tv.protection.vpn.ProtectionService
 import com.nyota.tv.system.ConnectivityMonitor
 import com.nyota.tv.system.SettingsLauncher
 import com.nyota.tv.ui.LauncherLayout
@@ -27,12 +35,16 @@ class MainActivity : android.app.Activity() {
 
     private lateinit var appRepository: AppRepository
     private lateinit var favoritesStore: FavoritesStore
-    private lateinit var protectionStatus: ProtectionStatusProvider
+    private lateinit var protectionManager: ProtectionManager
     private lateinit var statusBar: StatusBarView
     private lateinit var navRail: NavRailView
     private lateinit var contentHost: FrameLayout
     private lateinit var connectivityMonitor: ConnectivityMonitor
     private lateinit var settingsLauncher: SettingsLauncher
+
+    private val requestVpn = 7001
+    private val requestNotifications = 7002
+    private val protectionListener: (ProtectionSnapshot) -> Unit = { refreshProtection(it) }
 
     private val sections = mutableMapOf<Section, LauncherSectionView>()
     private val lastFocused = mutableMapOf<Section, View?>()
@@ -46,11 +58,12 @@ class MainActivity : android.app.Activity() {
         super.onCreate(savedInstanceState)
         appRepository = AppRepository(this)
         favoritesStore = FavoritesStore(this)
-        protectionStatus = NotConfiguredProtectionStatus()
+        protectionManager = (application as NyotaApplication).protectionManager
         connectivityMonitor = ConnectivityMonitor(this)
         settingsLauncher = SettingsLauncher(this)
         buildShell()
         showSection(Section.HOME, focus = false)
+        protectionManager.resumePairing()
         refreshData()
     }
 
@@ -58,14 +71,31 @@ class MainActivity : android.app.Activity() {
         super.onResume()
         connectivityMonitor.start { statusBar.setNetwork(it) }
         statusBar.startClock()
-        statusBar.setProtection(protectionStatus.snapshot())
+        protectionManager.addListener(protectionListener)
         refreshData()
     }
 
     override fun onPause() {
+        protectionManager.removeListener(protectionListener)
         connectivityMonitor.stop()
         statusBar.stopClock()
         super.onPause()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == requestVpn) {
+            if (resultCode == RESULT_OK) {
+                ProtectionService.start(this)
+            } else {
+                refreshProtection(
+                    protectionManager.snapshot().copy(
+                        tunnel = ProtectionState.PERMISSION_REQUIRED,
+                        detail = "VPN permission was not granted"
+                    )
+                )
+            }
+        }
     }
 
     override fun onBackPressed() {
@@ -150,6 +180,51 @@ class MainActivity : android.app.Activity() {
         }
     }
 
+    private val protectionActions = object : ProtectionActions {
+        override fun pair() {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissions(
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    requestNotifications
+                )
+            }
+            protectionManager.pair("Nyota TV")
+        }
+
+        override fun cancelPairing() = protectionManager.cancelPairing()
+
+        override fun allowVpn() {
+            val intent = VpnService.prepare(this@MainActivity)
+            if (intent != null) {
+                startActivityForResult(intent, requestVpn)
+            } else {
+                ProtectionService.start(this@MainActivity)
+            }
+        }
+
+        override fun connect() {
+            if (VpnService.prepare(this@MainActivity) != null) {
+                allowVpn()
+            } else {
+                ProtectionService.start(this@MainActivity)
+            }
+        }
+
+        override fun disconnect() = ProtectionService.stop(this@MainActivity)
+
+        override fun retry() = connect()
+
+        override fun reset() {
+            protectionManager.reset()
+            ProtectionService.stop(this@MainActivity)
+        }
+
+        override fun backHome() = showSection(Section.HOME, focus = true)
+    }
+
     private fun createSection(section: Section): LauncherSectionView = when (section) {
         Section.HOME -> HomeScreenView(
             this,
@@ -162,11 +237,9 @@ class MainActivity : android.app.Activity() {
             allAppsScreen = it
             it.bind(apps, favoritesStore.getFavorites())
         }
-        Section.PROTECTION -> ProtectionScreenView(this) {
-            showSection(Section.HOME, focus = true)
-        }.also {
+        Section.PROTECTION -> ProtectionScreenView(this, protectionActions).also {
             protectionScreen = it
-            it.bind(protectionStatus.snapshot())
+            it.bind(protectionManager.snapshot())
         }
         Section.QUICK_SETTINGS -> QuickSettingsScreenView(this, settingsLauncher)
         Section.SYSTEM_SETTINGS -> SystemSettingsScreenView(this, settingsLauncher)
@@ -176,10 +249,16 @@ class MainActivity : android.app.Activity() {
     private fun refreshData() {
         apps = appRepository.getLaunchableApps()
         val favourites = favoritesStore.getFavorites()
-        val snapshot = protectionStatus.snapshot()
+        val snapshot = protectionManager.snapshot()
         statusBar.setProtection(snapshot)
         homeScreen?.bind(apps, favourites, snapshot)
         allAppsScreen?.bind(apps, favourites)
+        protectionScreen?.bind(snapshot)
+    }
+
+    private fun refreshProtection(snapshot: ProtectionSnapshot) {
+        statusBar.setProtection(snapshot)
+        homeScreen?.bind(apps, favoritesStore.getFavorites(), snapshot)
         protectionScreen?.bind(snapshot)
     }
 

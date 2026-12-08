@@ -38,6 +38,10 @@ class HomeScreenView(
         textSize = 15f
         setTextColor(context.getColor(R.color.nyota_text_secondary))
     }
+    private val protectionSummary = TextView(context).apply {
+        textSize = 13f
+        setTextColor(context.getColor(R.color.nyota_text_muted))
+    }
     private val protectionButton = Button(context).apply {
         id = R.id.home_protection_button
         text = "View protection"
@@ -96,14 +100,7 @@ class HomeScreenView(
         }
         card.addView(heading("Protection"))
         card.addView(protectionStatus, matchWrap(top = dp(6)))
-        card.addView(
-            TextView(context).apply {
-                text = "DNS-only filtering is not set up. Video and ordinary traffic never pass through the VPS."
-                textSize = 13f
-                setTextColor(context.getColor(R.color.nyota_text_muted))
-            },
-            matchWrap(top = dp(4))
-        )
+        card.addView(protectionSummary, matchWrap(top = dp(4)))
         card.addView(protectionButton, wrapWrap(top = dp(10)))
         content.addView(card, matchWrap(top = dp(16)))
 
@@ -129,6 +126,13 @@ class HomeScreenView(
 
         appsGrid.bind(apps.take(columns), favourites, columns, tileWidth, onLaunch, onToggleFavourite)
         protectionStatus.text = "● ${snapshot.tunnel.label}"
+        protectionSummary.text = when (snapshot.tunnel) {
+            com.nyota.tv.protection.ProtectionState.CONNECTED ->
+                "DNS filtering is active. Video and ordinary traffic stay direct."
+            com.nyota.tv.protection.ProtectionState.NOT_CONFIGURED ->
+                "DNS-only filtering is not set up. Video and ordinary traffic never pass through the VPS."
+            else -> snapshot.detail ?: "Protection needs attention."
+        }
     }
 
     private fun title(text: String, size: Float): TextView = TextView(context).apply {
