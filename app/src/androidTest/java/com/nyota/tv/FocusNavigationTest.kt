@@ -21,6 +21,7 @@ class FocusNavigationTest {
                 activity.findViewById<View>(R.id.nav_home).requestFocus()
             }
 
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             sendKey(KeyEvent.KEYCODE_DPAD_DOWN)
             scenario.onActivity { activity ->
                 assertEquals(R.id.nav_all_apps, activity.currentFocus?.id)

@@ -11,8 +11,13 @@ class NyotaControlClient(
     private val baseUrl: String = BuildConfig.NYOTA_API_BASE_URL
 ) : NyotaApi {
 
-    private fun epochMillis(value: String): Long =
+    private fun epochMillis(value: String): Long = runCatching {
         java.time.OffsetDateTime.parse(value).toInstant().toEpochMilli()
+    }.getOrElse {
+        java.time.LocalDateTime.parse(value)
+            .toInstant(java.time.ZoneOffset.UTC)
+            .toEpochMilli()
+    }
 
     private fun request(
         method: String,

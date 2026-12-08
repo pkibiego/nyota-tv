@@ -97,6 +97,11 @@ class ProtectionManager(context: Context) {
     fun cancelPairing() = coordinator.cancel()
 
     fun connect() {
+        if (snapshot.tunnel == ProtectionState.CONNECTING ||
+            snapshot.tunnel == ProtectionState.CONNECTED
+        ) {
+            return
+        }
         val stored = store.load() ?: run {
             publish(ProtectionSnapshot(tunnel = ProtectionState.NOT_CONFIGURED))
             return

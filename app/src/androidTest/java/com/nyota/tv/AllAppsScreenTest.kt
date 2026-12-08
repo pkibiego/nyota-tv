@@ -59,6 +59,8 @@ class AllAppsScreenTest {
                 activity.findViewById<View>(R.id.nav_all_apps).performClick()
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            Thread.sleep(300)
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 val grid = activity.findViewById<GridLayout>(R.id.all_apps_grid)
                 assertTrue("grid must have a non-zero width", grid.width > 0)

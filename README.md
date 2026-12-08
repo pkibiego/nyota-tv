@@ -50,9 +50,13 @@ API is `https://nyota.tands.co.ke/api/v1`. A separate Nyota AdGuard instance
 handles DNS filtering; the existing `wg0` and AdGuard services were not
 modified. Distribution remains sideload-only; no Google Play.
 
-Real WireGuard/DNS states in the launcher, policy sync and release signing are
-later sub-projects in the approved roadmap. The Android app does not yet use the
-deployed API.
+**Nyota Protect** (sub-project 5) is now implemented: TV-initiated pairing with
+admin authorisation, on-device WireGuard key generation, Android Keystore
+storage, DNS-only tunnel routing, heartbeats/config-version sync and real
+Protection Centre states. The backend pairing endpoints and admin pending-device
+section are deployed on `production server`. See
+[`docs/nyota-protect-runbook.md`](docs/nyota-protect-runbook.md). Release signing
+remains sub-project 6; distribution stays sideload-only.
 
 ## Requirements
 
