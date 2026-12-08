@@ -72,4 +72,4 @@ sudo systemctl restart nyota-control
 | Another VPN conflict | Not yet verified on device |
 | Revocation blocks reconnect | Pass (server peer removal + credential revocation → Revoked; restored for further testing) |
 | Private key/token absent from logs | Code review pass; device log inspection pending |
-| 720p/1080p/4K layout | 1080p pass; 720p/4K pending |
+| 720p/1080p/4K layout | 720p and 1080p pass; 4K pending |
