@@ -9,19 +9,14 @@ class AppRepository(private val context: Context) {
 
     @Suppress("DEPRECATION")
     fun getLaunchableApps(): List<AppInfo> {
-        val intent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-        }
-
         val packageManager = context.packageManager
-        val activities = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            packageManager.queryIntentActivities(
-                intent,
-                PackageManager.ResolveInfoFlags.of(0L)
-            )
-        } else {
-            packageManager.queryIntentActivities(intent, 0)
-        }
+        // Some TV apps declare only LEANBACK_LAUNCHER without CATEGORY_DEFAULT,
+        // and some declare only the phone LAUNCHER category. Query both with
+        // zero flags so neither kind is silently hidden.
+        val activities = (
+            queryLauncherActivities(packageManager, Intent.CATEGORY_LEANBACK_LAUNCHER) +
+                queryLauncherActivities(packageManager, Intent.CATEGORY_LAUNCHER)
+            ).distinctBy { it.activityInfo?.packageName }
 
         return activities
             .mapNotNull { resolveInfo ->
@@ -40,6 +35,22 @@ class AppRepository(private val context: Context) {
             }
             .distinctBy { it.packageName }
             .sortedBy { it.label.lowercase() }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun queryLauncherActivities(
+        packageManager: PackageManager,
+        category: String
+    ): List<android.content.pm.ResolveInfo> {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(category)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.queryIntentActivities(
+                intent,
+                PackageManager.ResolveInfoFlags.of(0L)
+            )
+        } else {
+            packageManager.queryIntentActivities(intent, 0)
+        }
     }
 
     fun launch(packageName: String): Boolean {
