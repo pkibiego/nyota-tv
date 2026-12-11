@@ -1,4 +1,7 @@
+import hashlib
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from nyota_control.api.deps import (
@@ -51,8 +54,18 @@ def login(
         request.client.host if request.client else "unknown",
         payload.username.strip().lower(),
     )
+    ip = request.client.host if request.client else "unknown"
     try:
         check_rate_limit(db, "admin_login", key, parse_rate(settings.rate_limit_login))
+        # Second bucket keyed by IP only: the (ip, username) limit alone lets one password
+        # be sprayed across many usernames. This ceiling is deliberately higher so normal
+        # retries by a legitimate admin are not punished.
+        check_rate_limit(
+            db,
+            "admin_login_ip",
+            rate_key(ip),
+            parse_rate(settings.rate_limit_login_ip),
+        )
     except RateLimitExceeded as error:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -62,7 +75,21 @@ def login(
 
     user = authenticate(db, payload.username, payload.password)
     if user is None:
-        record_audit(db, "admin.login_failed", "admin", metadata={"username": payload.username})
+        typed = payload.username.strip()
+        known = db.scalar(
+            select(AdminUser.id).where(AdminUser.username == typed)
+        ) is not None
+        record_audit(
+            db,
+            "admin.login_failed",
+            "admin",
+            metadata={
+                # Never store the typed name: a mistyped password in the username field
+                # would otherwise be persisted in the audit log.
+                "username_match": known,
+                "username_hash": hashlib.sha256(typed.lower().encode("utf-8")).hexdigest()[:12],
+            },
+        )
         db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     adguard_password: str = ""
     adguard_allowlist_filter_url: str = "http://127.0.0.1:8001/internal/allowlist.txt"
     rate_limit_login: str = "5/15m"
+    # Harder ceiling for a single source IP, so one password cannot be sprayed across
+    # many usernames while staying under the per-(ip, username) bucket above.
+    rate_limit_login_ip: str = "25/15m"
     rate_limit_enrol: str = "10/15m"
     rate_limit_heartbeat: str = "120/m"
     rate_limit_pair_request: str = "10/15m"
