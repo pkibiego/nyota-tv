@@ -68,9 +68,58 @@ class PairingCoordinatorTest {
         assertEquals(PairingStatus.DENIED, last)
     }
 
+    @Test
+    fun a_lost_redeem_response_is_retried_with_a_refreshed_token() {
+        api.poll = PairingPoll.Approved("first-token", 0)
+        api.redeemFailures = 1
+        val coordinator = PairingCoordinator(
+            api = api,
+            store = store,
+            identity = DeviceIdentityStore(),
+            onPairing = { last = it.status },
+            onEnrolled = { enrolled = true },
+            onError = { },
+            redeemRetryMillis = 10
+        )
+
+        coordinator.start("Living Room", "0.3.3", "12")
+
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!enrolled && System.currentTimeMillis() < deadline) Thread.sleep(20)
+        assertTrue("the retry must complete enrolment", enrolled)
+        assertEquals(2, api.redeemCalls)
+        assertTrue(store.load() != null)
+    }
+
+    @Test
+    fun persistent_redeem_failure_ends_in_an_error() {
+        api.poll = PairingPoll.Approved("first-token", 0)
+        api.redeemFailures = 99
+        var errored = false
+        val coordinator = PairingCoordinator(
+            api = api,
+            store = store,
+            identity = DeviceIdentityStore(),
+            onPairing = { },
+            onEnrolled = { enrolled = true },
+            onError = { errored = true },
+            redeemRetryMillis = 5
+        )
+
+        coordinator.start("Living Room", "0.3.3", "12")
+
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!errored && System.currentTimeMillis() < deadline) Thread.sleep(20)
+        assertTrue(errored)
+        assertTrue("must not enrol", !enrolled)
+        assertEquals(3, api.redeemCalls)
+    }
+
     private class FakeApi : NyotaApi {
         var poll: PairingPoll = PairingPoll.Pending(System.currentTimeMillis() + 600_000)
         var requests = 0
+        var redeemFailures = 0
+        var redeemCalls = 0
 
         override fun requestPairing(
             displayName: String,
@@ -90,7 +139,16 @@ class PairingCoordinatorTest {
             publicKey: String,
             appVersion: String,
             androidVersion: String
-        ) = EnrolmentResult(
+        ): EnrolmentResult {
+            redeemCalls++
+            if (redeemFailures > 0) {
+                redeemFailures--
+                throw IllegalStateException("response lost")
+            }
+            return result()
+        }
+
+        private fun result() = EnrolmentResult(
             "api-token",
             TunnelConfig(
                 "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
@@ -104,8 +162,7 @@ class PairingCoordinatorTest {
             )
         )
 
-        override fun fetchConfig(apiToken: String) =
-            redeem("", "", "", "", "").config
+        override fun fetchConfig(apiToken: String) = result().config
 
         override fun sendHeartbeat(apiToken: String, vpnState: String, dnsState: String) = 1
     }

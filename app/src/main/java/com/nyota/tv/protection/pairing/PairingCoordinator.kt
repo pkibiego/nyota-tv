@@ -23,8 +23,12 @@ class PairingCoordinator(
     private val onPairing: (PairingSnapshot) -> Unit,
     private val onEnrolled: (StoredProtection) -> Unit,
     private val onError: (String) -> Unit,
-    private val pollMillis: Long = 3_000
+    private val pollMillis: Long = 3_000,
+    private val redeemRetryMillis: Long = 2_000
 ) {
+    private companion object {
+        const val REDEEM_ATTEMPTS = 3
+    }
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "nyota-pairing").apply { isDaemon = true }
     }
@@ -147,38 +151,62 @@ class PairingCoordinator(
         }
     }
 
+    /**
+     * Redeems the enrolment token, tolerating a lost response.
+     *
+     * If the server consumed the token but the reply never arrived, retrying with the same
+     * token can only fail; the server re-delivers a fresh one for an approved pairing, so a
+     * failed attempt re-polls first and tries again with whatever token came back.
+     */
     private fun redeem(pending: PendingPairing, token: String) {
-        runCatching {
-            val keyPair = KeyPair(Key.fromBase64(pending.privateKey))
-            val result = api.redeem(
-                token,
-                pending.displayName,
-                keyPair.publicKey.toBase64(),
-                BuildConfig.VERSION_NAME,
-                android.os.Build.VERSION.RELEASE ?: "unknown"
-            )
-            val problem = ConfigValidator.validate(result.config)
-            if (problem != null) throw IllegalStateException(problem)
-            val stored = StoredProtection(
-                apiToken = result.apiToken,
-                privateKey = pending.privateKey,
-                config = result.config,
-                autoConnect = true
-            )
-            store.save(stored)
-            store.clearPending()
-            running.set(false)
-            onPairing(
-                PairingSnapshot(
-                    pending.code,
-                    PairingStatus.APPROVED,
-                    pending.expiresAtMillis
+        var current = token
+        for (attempt in 1..REDEEM_ATTEMPTS) {
+            val outcome = runCatching { redeemOnce(pending, current) }
+            if (outcome.isSuccess) {
+                val stored = outcome.getOrThrow()
+                running.set(false)
+                onPairing(
+                    PairingSnapshot(
+                        pending.code,
+                        PairingStatus.APPROVED,
+                        pending.expiresAtMillis
+                    )
                 )
-            )
-            onEnrolled(stored)
-        }.onFailure {
-            running.set(false)
-            onError("Could not complete enrolment")
+                onEnrolled(stored)
+                return
+            }
+            if (attempt == REDEEM_ATTEMPTS) break
+            Thread.sleep(redeemRetryMillis)
+            refreshedToken(pending)?.let { current = it }
         }
+        running.set(false)
+        onError("Could not complete enrolment")
     }
+
+    private fun redeemOnce(pending: PendingPairing, token: String): StoredProtection {
+        val keyPair = KeyPair(Key.fromBase64(pending.privateKey))
+        val result = api.redeem(
+            token,
+            pending.displayName,
+            keyPair.publicKey.toBase64(),
+            BuildConfig.VERSION_NAME,
+            android.os.Build.VERSION.RELEASE ?: "unknown"
+        )
+        val problem = ConfigValidator.validate(result.config)
+        if (problem != null) throw IllegalStateException(problem)
+        val stored = StoredProtection(
+            apiToken = result.apiToken,
+            privateKey = pending.privateKey,
+            config = result.config,
+            autoConnect = true
+        )
+        store.save(stored)
+        store.clearPending()
+        return stored
+    }
+
+    private fun refreshedToken(pending: PendingPairing): String? =
+        runCatching { api.pollPairing(pending.code, pending.pollToken) }
+            .getOrNull()
+            .let { polled -> (polled as? PairingPoll.Approved)?.token }
 }
