@@ -42,7 +42,13 @@ class ProtectionManager(context: Context) {
     private val executor = Executors.newSingleThreadExecutor()
     private val listeners = CopyOnWriteArrayList<(ProtectionSnapshot) -> Unit>()
     private val generation = AtomicInteger(0)
+    // Written from the executor, the main handler and service threads; read from all of
+    // them (and from MainActivity on the UI thread). Volatile gives each field a safe
+    // publish and a consistent read without adding lock contention to the UI path.
+    @Volatile
     private var pairingSnapshot = PairingSnapshot()
+
+    @Volatile
     private var snapshot = ProtectionSnapshot()
 
     init {
@@ -132,9 +138,10 @@ class ProtectionManager(context: Context) {
             publish(ProtectionSnapshot(tunnel = ProtectionState.NOT_CONFIGURED))
             return
         }
-        store.save(stored.copy(autoConnect = true))
         val problem = ConfigValidator.validate(stored.config)
         if (problem != null) {
+            // Do not arm autoConnect for a config that cannot be used: a reboot would then
+            // try to connect with the same broken config on every boot.
             publish(
                 ProtectionSnapshot(
                     tunnel = ProtectionState.ERROR,
@@ -144,6 +151,7 @@ class ProtectionManager(context: Context) {
             )
             return
         }
+        store.save(stored.copy(autoConnect = true))
         publish(snapshot.copy(tunnel = ProtectionState.CONNECTING, detail = null))
         val operation = generation.get()
         executor.execute {
