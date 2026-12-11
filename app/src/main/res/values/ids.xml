@@ -23,6 +23,8 @@
     <item name="home_protection_status" type="id" />
     <item name="home_protection_button" type="id" />
     <item name="home_apps_grid" type="id" />
+    <item name="home_games_grid" type="id" />
+    <item name="home_protection_card" type="id" />
     <item name="home_recents_hint" type="id" />
     <item name="home_view_all_apps" type="id" />
     <item name="all_apps_count" type="id" />

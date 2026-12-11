@@ -30,11 +30,24 @@ class AppRepository(private val context: Context) {
                 AppInfo(
                     packageName = activityInfo.packageName,
                     label = label,
-                    icon = resolveInfo.loadIcon(packageManager)
+                    icon = resolveInfo.loadIcon(packageManager),
+                    isGame = isGame(activityInfo.applicationInfo)
                 )
             }
             .distinctBy { it.packageName }
             .sortedBy { it.label.lowercase() }
+    }
+
+    /**
+     * A TV game can be flagged either way: `android:appCategory` (the modern field the
+     * platform turns into CATEGORY_GAME) or the older `android:isGame`, which only sets
+     * FLAG_IS_GAME. Sideloaded games frequently carry isGame only, so check both.
+     */
+    @Suppress("DEPRECATION")
+    private fun isGame(application: android.content.pm.ApplicationInfo?): Boolean {
+        if (application == null) return false
+        return application.category == android.content.pm.ApplicationInfo.CATEGORY_GAME ||
+            (application.flags and android.content.pm.ApplicationInfo.FLAG_IS_GAME) != 0
     }
 
     @Suppress("DEPRECATION")

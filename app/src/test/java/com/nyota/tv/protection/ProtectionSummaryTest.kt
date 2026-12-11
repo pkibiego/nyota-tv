@@ -3,6 +3,8 @@ package com.nyota.tv.protection
 import com.nyota.tv.protection.model.PairingSnapshot
 import com.nyota.tv.protection.model.PairingStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProtectionSummaryTest {
@@ -90,6 +92,66 @@ class ProtectionSummaryTest {
             )
             assertEquals(ProtectionAction.PAIR, summary.action)
         }
+    }
+
+    @Test
+    fun dnsFilteringCountsAsActiveOnlyWithAFreshVerifiedProbe() {
+        assertTrue(
+            "tunnel + fresh DNS probe means hiding the home protection card",
+            ProtectionSummaryPolicy.isDnsFilteringActive(
+                snapshot(
+                    ProtectionState.CONNECTED,
+                    ProtectionState.CONNECTED,
+                    ProtectionState.CONNECTED,
+                    dnsAt = now - 1_000,
+                    backendAt = now
+                ),
+                now
+            )
+        )
+        assertFalse(
+            "stale DNS probe must keep the card visible",
+            ProtectionSummaryPolicy.isDnsFilteringActive(
+                snapshot(
+                    ProtectionState.CONNECTED,
+                    ProtectionState.CONNECTED,
+                    ProtectionState.CONNECTED,
+                    dnsAt = now - ProtectionSummaryPolicy.DNS_FRESH_MILLIS - 1
+                ),
+                now
+            )
+        )
+        assertFalse(
+            "tunnel down is never active",
+            ProtectionSummaryPolicy.isDnsFilteringActive(
+                snapshot(
+                    ProtectionState.DISCONNECTED,
+                    ProtectionState.CONNECTED,
+                    ProtectionState.CONNECTED,
+                    dnsAt = now
+                ),
+                now
+            )
+        )
+        assertFalse(
+            "dns failure is never active",
+            ProtectionSummaryPolicy.isDnsFilteringActive(
+                snapshot(
+                    ProtectionState.CONNECTED,
+                    ProtectionState.ERROR,
+                    ProtectionState.CONNECTED,
+                    dnsAt = now
+                ),
+                now
+            )
+        )
+        assertFalse(
+            "no probe yet is never active",
+            ProtectionSummaryPolicy.isDnsFilteringActive(
+                snapshot(ProtectionState.CONNECTED, ProtectionState.CONNECTED),
+                now
+            )
+        )
     }
 
     @Test

@@ -4,6 +4,7 @@ import android.view.View
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,6 +34,37 @@ class MainActivityTest {
                 assertNotNull(
                     activity.findViewById<View>(R.id.home_recents_hint)
                 )
+            }
+        }
+    }
+
+    @Test
+    fun homeIntentAlwaysReturnsToTheHomeSection() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val homeMarker = activity.findViewById<View>(R.id.home_view_all_apps)
+                activity.findViewById<View>(R.id.nav_all_apps).performClick()
+                assertTrue(activity.findViewById<View>(R.id.all_apps_grid).isShown)
+                assertFalse(homeMarker.isShown)
+
+                activity.handleHomeIntent()
+                assertTrue(
+                    "HOME from the app list must show the home section",
+                    homeMarker.isShown
+                )
+                assertFalse(activity.findViewById<View>(R.id.all_apps_grid).isShown)
+
+                // The pairing/protection page is where HOME did nothing before.
+                activity.findViewById<View>(R.id.nav_settings).performClick()
+                activity.findViewById<View>(R.id.settings_hub_protection).performClick()
+                assertTrue(activity.findViewById<View>(R.id.protection_tunnel_status).isShown)
+
+                activity.handleHomeIntent()
+                assertTrue(
+                    "HOME from the pairing page must show the home section",
+                    homeMarker.isShown
+                )
+                assertFalse(activity.findViewById<View>(R.id.protection_tunnel_status).isShown)
             }
         }
     }

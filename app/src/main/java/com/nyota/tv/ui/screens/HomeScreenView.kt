@@ -49,6 +49,18 @@ class HomeScreenView(
         isFocusable = true
         setOnClickListener { onOpenProtection() }
     }
+    private val gamesHeading = heading("Games")
+    private val gamesGrid = AppTileGrid(context).apply { id = R.id.home_games_grid }
+    private val protectionCard = LinearLayout(context).apply {
+        id = R.id.home_protection_card
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(18), dp(14), dp(18), dp(14))
+        background = GradientDrawable().apply {
+            cornerRadius = dp(14).toFloat()
+            setColor(context.getColor(R.color.nyota_surface))
+            setStroke(dp(1), context.getColor(R.color.nyota_surface_elevated))
+        }
+    }
     private val recentsGrid = AppTileGrid(context).apply { id = R.id.home_apps_grid }
     private val recentsHint = TextView(context).apply {
         id = R.id.home_recents_hint
@@ -92,8 +104,10 @@ class HomeScreenView(
     override fun focusFirst() {
         when {
             favouritesGrid.childCount > 0 -> favouritesGrid.getChildAt(0).requestFocus()
+            gamesGrid.childCount > 0 -> gamesGrid.getChildAt(0).requestFocus()
             recentsGrid.childCount > 0 -> recentsGrid.getChildAt(0).requestFocus()
-            else -> protectionButton.requestFocus()
+            protectionButton.isShown -> protectionButton.requestFocus()
+            else -> viewAllButton.requestFocus()
         }
     }
 
@@ -104,20 +118,14 @@ class HomeScreenView(
         content.addView(favouritesHint, matchWrap())
         content.addView(favouritesGrid, matchWrap())
 
-        val card = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(14), dp(18), dp(14))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
-                setColor(context.getColor(R.color.nyota_surface))
-                setStroke(dp(1), context.getColor(R.color.nyota_surface_elevated))
-            }
-        }
-        card.addView(heading("Protection"))
-        card.addView(protectionStatus, matchWrap(top = dp(6)))
-        card.addView(protectionSummary, matchWrap(top = dp(4)))
-        card.addView(protectionButton, wrapWrap(top = dp(10)))
-        content.addView(card, matchWrap(top = dp(16)))
+        content.addView(gamesHeading, matchHeight(dp(30), top = dp(16)))
+        content.addView(gamesGrid, matchWrap())
+
+        protectionCard.addView(heading("Protection"))
+        protectionCard.addView(protectionStatus, matchWrap(top = dp(6)))
+        protectionCard.addView(protectionSummary, matchWrap(top = dp(4)))
+        protectionCard.addView(protectionButton, wrapWrap(top = dp(10)))
+        content.addView(protectionCard, matchWrap(top = dp(16)))
 
         content.addView(heading("Recently opened"), matchHeight(dp(30), top = dp(16)))
         content.addView(recentsHint, matchWrap())
@@ -140,6 +148,12 @@ class HomeScreenView(
         favouritesGrid.visibility = if (hasFavourites) View.VISIBLE else View.GONE
         favouritesGrid.bind(favouriteApps, favourites, columns, tileWidth, onLaunch, onToggleFavourite)
 
+        val games = apps.filter { it.isGame }
+        val hasGames = games.isNotEmpty()
+        gamesHeading.visibility = if (hasGames) View.VISIBLE else View.GONE
+        gamesGrid.visibility = if (hasGames) View.VISIBLE else View.GONE
+        gamesGrid.bind(games, favourites, columns, tileWidth, onLaunch, onToggleFavourite)
+
         val byPackage = apps.associateBy { it.packageName }
         val recentApps = recents
             .mapNotNull { byPackage[it] }
@@ -152,6 +166,11 @@ class HomeScreenView(
         val summary = ProtectionSummaryPolicy.summarize(snapshot)
         protectionStatus.text = "● ${summary.title}"
         protectionSummary.text = summary.detail
+        // Once DNS filtering is genuinely up there is nothing to fix, so the card stops
+        // taking a third of the home screen. The top-bar chip still shows the state.
+        protectionCard.visibility =
+            if (ProtectionSummaryPolicy.isDnsFilteringActive(snapshot)) View.GONE
+            else View.VISIBLE
     }
 
     private fun title(text: String, size: Float): TextView = TextView(context).apply {

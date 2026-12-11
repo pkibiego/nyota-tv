@@ -4,7 +4,19 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Home now has a **Games** section listing every installed app whose application declares
+  `CATEGORY_GAME`; it disappears entirely when the TV has no games.
+- HOME now always returns to the home section. As the default launcher this activity stays
+  top-most, so Android re-delivers a MAIN/HOME intent (`onNewIntent`) instead of starting a
+  new task — previously that was ignored and the pairing page stayed on screen.
+
 ### Changed
+
+- The Protection card on Home hides itself once DNS filtering is genuinely active (tunnel
+  connected *and* a DNS probe verified within the freshness window). Protection stays
+  reachable from the gear → Settings hub, and the top-bar chip still reports state.
 
 - Replaced the left navigation rail with two top-bar entries: **Other apps** opens the
   app list and a gear icon opens a new Settings hub (Protection, Quick Settings,

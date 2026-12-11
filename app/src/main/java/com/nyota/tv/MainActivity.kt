@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -97,6 +98,37 @@ class MainActivity : android.app.Activity() {
                 )
             }
         }
+    }
+
+    /**
+     * HOME must always land on the home section. As the default launcher this activity is
+     * already top-most when the key is pressed, so Android re-delivers a MAIN/HOME intent
+     * here instead of starting a new task — without this the user stayed on whatever page
+     * they opened (e.g. the pairing screen).
+     */
+    fun handleHomeIntent() {
+        showSection(Section.HOME, focus = true)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (isHomeIntent(intent)) handleHomeIntent()
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        // Some TV firmwares hand the key straight to the focused activity.
+        if (keyCode == KeyEvent.KEYCODE_HOME) {
+            handleHomeIntent()
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    private fun isHomeIntent(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_MAIN) return false
+        val categories = intent.categories ?: return false
+        return Intent.CATEGORY_HOME in categories
     }
 
     override fun onBackPressed() {

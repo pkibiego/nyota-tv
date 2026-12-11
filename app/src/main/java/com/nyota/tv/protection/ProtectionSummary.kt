@@ -25,6 +25,21 @@ object ProtectionSummaryPolicy {
     const val DNS_FRESH_MILLIS = 5 * 60 * 1000L
     const val BACKEND_FRESH_MILLIS = 3 * 60 * 1000L
 
+    /**
+     * True when DNS filtering is actually doing its job: tunnel up and the DNS probe
+     * verified recently. The home screen uses this to stop advertising protection once
+     * it is quietly working.
+     */
+    fun isDnsFilteringActive(
+        snapshot: ProtectionSnapshot,
+        now: Long = System.currentTimeMillis()
+    ): Boolean {
+        if (snapshot.tunnel != ProtectionState.CONNECTED) return false
+        if (snapshot.dns != ProtectionState.CONNECTED) return false
+        val verified = snapshot.lastDnsVerifiedMillis ?: return false
+        return now - verified <= DNS_FRESH_MILLIS
+    }
+
     fun summarize(
         snapshot: ProtectionSnapshot,
         now: Long = System.currentTimeMillis()
