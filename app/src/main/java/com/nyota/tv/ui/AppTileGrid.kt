@@ -2,10 +2,17 @@ package com.nyota.tv.ui
 
 import android.content.Context
 import android.view.KeyEvent
+import android.view.View
 import android.widget.GridLayout
 import com.nyota.tv.data.AppInfo
 
 class AppTileGrid(context: Context) : GridLayout(context) {
+
+    /**
+     * Where DPAD_UP from the first row lands. Screens set this so focus can leave the grid
+     * upwards instead of being trapped on its top row.
+     */
+    var upTarget: View? = null
 
     init {
         rowCount = UNDEFINED
@@ -21,11 +28,11 @@ class AppTileGrid(context: Context) : GridLayout(context) {
         onLaunch: (AppInfo) -> Unit,
         onToggleFavourite: (AppInfo) -> Unit
     ) {
-        val focusedPackage = (findFocus() as? android.view.View)?.tag as? String
+        val focusedPackage = (findFocus() as? View)?.tag as? String
         removeAllViews()
         columnCount = columns
         val tiles = mutableMapOf<String, AppTileView>()
-        apps.forEach { app ->
+        apps.forEachIndexed { index, app ->
             val tile = AppTileView(context).apply {
                 tag = app.packageName
                 bind(app, app.packageName in favourites)
@@ -35,10 +42,24 @@ class AppTileGrid(context: Context) : GridLayout(context) {
                     true
                 }
                 setOnKeyListener { _, keyCode, event ->
-                    val handled = event.action == KeyEvent.ACTION_UP &&
-                        (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_BUTTON_Y)
-                    if (handled) onToggleFavourite(app)
-                    handled
+                    if (event.action != KeyEvent.ACTION_UP) return@setOnKeyListener false
+                    when {
+                        keyCode == KeyEvent.KEYCODE_MENU ||
+                            keyCode == KeyEvent.KEYCODE_BUTTON_Y -> {
+                            onToggleFavourite(app)
+                            true
+                        }
+                        keyCode == KeyEvent.KEYCODE_DPAD_UP && index < columns -> {
+                            val target = upTarget
+                            if (target != null) {
+                                target.requestFocus()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        else -> false
+                    }
                 }
             }
             tiles[app.packageName] = tile

@@ -1,7 +1,9 @@
 # Nyota TV — Five-Section Launcher Design
 
 **Date:** 2026-12-07
-**Status:** Draft for user review
+**Status:** Partly superseded — the left navigation rail described here was replaced in 0.3.0
+by two top-bar entries ("Other apps" + a gear that opens a Settings hub); content now uses
+the full screen width. See `CHANGELOG.md` under Unreleased.
 **Sub-project:** 1 of 6
 **Target:** Android TV, Android 9 / API 28 minimum, sideloaded APK
 

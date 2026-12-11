@@ -7,6 +7,7 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -34,6 +35,25 @@ class AllAppsScreenView(
     private var state = AppListState()
     private var apps: List<AppInfo> = emptyList()
     private var favourites: Set<String> = emptySet()
+    private var keyboardOpen = false
+
+    private val keyboardWatcher = object : Runnable {
+        override fun run() {
+            if (!keyboardOpen) return
+            if (!searchField.hasFocus()) {
+                keyboardOpen = false
+                return
+            }
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            if (imm.isActive(searchField)) {
+                searchField.postDelayed(this, 250)
+            } else {
+                keyboardOpen = false
+                hideKeyboard()
+                enterGrid()
+            }
+        }
+    }
 
     private val countView = TextView(context).apply {
         id = R.id.all_apps_count
@@ -65,6 +85,7 @@ class AllAppsScreenView(
         setTextColor(context.getColor(R.color.nyota_text_primary))
         setHintTextColor(context.getColor(R.color.nyota_text_muted))
         isFocusable = true
+        isFocusableInTouchMode = true
         addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -73,12 +94,38 @@ class AllAppsScreenView(
                 render()
             }
         })
-        setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus) {
-                post {
-                    (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-                        .showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+        // The soft keyboard is opened deliberately (OK/click), never just because the field
+        // got focus: a focus-triggered IME swallowed the first D-pad press and trapped the
+        // user on this field (they had to dismiss the keyboard with BACK to reach the grid).
+        setOnClickListener { showKeyboard() }
+        setOnFocusChangeListener { _, _ -> styleSearch() }
+        // Gboard TV is a focus-taking overlay: while it is up the D-pad drives the keys,
+        // never this view. Both ways out of it (its Search key, or BACK) end with the IME
+        // closing, so watch for that and drop the user straight into the grid.
+        setOnEditorActionListener { _, actionId, event ->
+            val pressedEnter = event?.action == KeyEvent.ACTION_UP &&
+                (event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
+            val action = actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE
+            if (pressedEnter || action) {
+                hideKeyboard()
+                enterGrid()
+                true
+            } else {
+                false
+            }
+        }
+        setOnKeyListener { _, keyCode, event ->
+            if (event.action != KeyEvent.ACTION_UP) return@setOnKeyListener false
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_DOWN -> enterGrid()
+                KeyEvent.KEYCODE_DPAD_CENTER,
+                KeyEvent.KEYCODE_ENTER,
+                KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                    showKeyboard()
+                    true
                 }
+                KeyEvent.KEYCODE_BACK -> hideKeyboard()
+                else -> false
             }
         }
     }
@@ -121,6 +168,8 @@ class AllAppsScreenView(
     }
 
     private fun build() {
+        grid.upTarget = searchField
+
         val header = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -233,6 +282,50 @@ class AllAppsScreenView(
         button.setTextColor(
             context.getColor(if (active) R.color.nyota_accent else R.color.nyota_text_secondary)
         )
+    }
+
+    /** Focus ring + hint colour for the search field. */
+    private fun styleSearch() {
+        val focused = searchField.isFocused
+        searchField.background = GradientDrawable().apply {
+            cornerRadius = dp(10).toFloat()
+            setColor(context.getColor(R.color.nyota_surface))
+            if (focused) setStroke(dp(2), context.getColor(R.color.nyota_accent))
+            else setStroke(dp(1), context.getColor(R.color.nyota_surface_elevated))
+        }
+    }
+
+    /** Leave the search field for the app grid; always dismisses the IME first. */
+    private fun enterGrid(): Boolean {
+        hideKeyboard()
+        val first = grid.getChildAt(0)
+        if (first == null) {
+            filterButtons[state.filter]?.requestFocus()
+            return true
+        }
+        first.requestFocus()
+        scroll.scrollTo(0, 0)
+        return true
+    }
+
+    private fun showKeyboard() {
+        searchField.requestFocus()
+        keyboardOpen = true
+        searchField.post {
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showSoftInput(searchField, InputMethodManager.SHOW_IMPLICIT)
+            searchField.postDelayed(keyboardWatcher, 400)
+        }
+    }
+
+    /** Returns true when the IME was actually showing and got dismissed. */
+    private fun hideKeyboard(): Boolean {
+        keyboardOpen = false
+        searchField.removeCallbacks(keyboardWatcher)
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        val showing = imm.isActive(searchField)
+        imm.hideSoftInputFromWindow(searchField.windowToken, 0)
+        return showing
     }
 
     private fun dp(value: Int): Int =

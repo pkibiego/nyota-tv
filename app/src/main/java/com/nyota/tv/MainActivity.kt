@@ -21,15 +21,14 @@ import com.nyota.tv.protection.vpn.ProtectionManager
 import com.nyota.tv.protection.vpn.ProtectionService
 import com.nyota.tv.system.ConnectivityMonitor
 import com.nyota.tv.system.SettingsLauncher
-import com.nyota.tv.ui.LauncherLayout
 import com.nyota.tv.ui.LauncherSectionView
-import com.nyota.tv.ui.NavRailView
 import com.nyota.tv.ui.Section
 import com.nyota.tv.ui.StatusBarView
 import com.nyota.tv.ui.screens.AllAppsScreenView
 import com.nyota.tv.ui.screens.HomeScreenView
 import com.nyota.tv.ui.screens.ProtectionScreenView
 import com.nyota.tv.ui.screens.QuickSettingsScreenView
+import com.nyota.tv.ui.screens.SettingsHubScreenView
 import com.nyota.tv.ui.screens.SystemSettingsScreenView
 
 class MainActivity : android.app.Activity() {
@@ -39,7 +38,6 @@ class MainActivity : android.app.Activity() {
     private lateinit var recentsStore: RecentsStore
     private lateinit var protectionManager: ProtectionManager
     private lateinit var statusBar: StatusBarView
-    private lateinit var navRail: NavRailView
     private lateinit var contentHost: FrameLayout
     private lateinit var connectivityMonitor: ConnectivityMonitor
     private lateinit var settingsLauncher: SettingsLauncher
@@ -65,7 +63,7 @@ class MainActivity : android.app.Activity() {
         connectivityMonitor = ConnectivityMonitor(this)
         settingsLauncher = SettingsLauncher(this)
         buildShell()
-        showSection(Section.HOME, focus = false)
+        showSection(Section.HOME, focus = true)
         protectionManager.resumePairing()
         refreshData()
     }
@@ -103,11 +101,8 @@ class MainActivity : android.app.Activity() {
 
     override fun onBackPressed() {
         when {
-            currentSection != Section.HOME -> {
-                showSection(Section.HOME, focus = false)
-                navRail.focusItem(Section.HOME)
-            }
-            !navRail.hasFocus() -> navRail.focusItem(currentSection)
+            currentSection != Section.HOME -> showSection(Section.HOME, focus = true)
+            !statusBar.hasFocusWithin() -> statusBar.focusFirst()
             else -> Unit
         }
     }
@@ -119,34 +114,18 @@ class MainActivity : android.app.Activity() {
         }
 
         statusBar = StatusBarView(this)
+        statusBar.onOpenAllApps = { showSection(Section.ALL_APPS, focus = true) }
+        statusBar.onOpenSettings = { showSection(Section.SETTINGS, focus = true) }
         root.addView(statusBar, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             dp(56)
-        ))
-
-        val body = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-
-        navRail = NavRailView(this)
-        navRail.onSectionSelected = { showSection(it, focus = false) }
-        navRail.onSectionEntered = { showSection(it, focus = true) }
-        body.addView(navRail, LinearLayout.LayoutParams(
-            dp(LauncherLayout.railWidthDp(resources.configuration.screenWidthDp)),
-            LinearLayout.LayoutParams.MATCH_PARENT
         ))
 
         contentHost = FrameLayout(this).apply {
             id = R.id.section_content
             setPadding(dp(32), dp(20), dp(32), dp(20))
         }
-        body.addView(contentHost, LinearLayout.LayoutParams(
-            0,
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            1f
-        ))
-
-        root.addView(body, LinearLayout.LayoutParams(
+        root.addView(contentHost, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             0,
             1f
@@ -159,7 +138,6 @@ class MainActivity : android.app.Activity() {
             lastFocused[currentSection] = contentHost.findFocus()
         }
         currentSection = section
-        navRail.setSelected(section)
 
         val sectionView = sections.getOrPut(section) { createSection(section) }
         if (sectionView.root.parent == null) {
@@ -249,6 +227,12 @@ class MainActivity : android.app.Activity() {
             protectionScreen = it
             it.bind(protectionManager.snapshot())
         }
+        Section.SETTINGS -> SettingsHubScreenView(
+            this,
+            onOpenProtection = { showSection(Section.PROTECTION, focus = true) },
+            onOpenQuickSettings = { showSection(Section.QUICK_SETTINGS, focus = true) },
+            onOpenSystemSettings = { showSection(Section.SYSTEM_SETTINGS, focus = true) }
+        )
         Section.QUICK_SETTINGS -> QuickSettingsScreenView(this, settingsLauncher)
         Section.SYSTEM_SETTINGS -> SystemSettingsScreenView(this, settingsLauncher)
     }

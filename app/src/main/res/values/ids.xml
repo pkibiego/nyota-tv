@@ -9,8 +9,12 @@
     <item name="nav_home" type="id" />
     <item name="nav_all_apps" type="id" />
     <item name="nav_protection" type="id" />
+    <item name="nav_settings" type="id" />
     <item name="nav_quick_settings" type="id" />
     <item name="nav_system_settings" type="id" />
+    <item name="settings_hub_protection" type="id" />
+    <item name="settings_hub_quick_settings" type="id" />
+    <item name="settings_hub_system_settings" type="id" />
     <item name="status_network" type="id" />
     <item name="status_clock" type="id" />
     <item name="status_protection" type="id" />

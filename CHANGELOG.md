@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Replaced the left navigation rail with two top-bar entries: **Other apps** opens the
+  app list and a gear icon opens a new Settings hub (Protection, Quick Settings,
+  System Settings). The content area now uses the full screen width.
+- All Apps: the search field only opens the soft keyboard when it is selected, never on
+  focus, and D-pad DOWN leaves it straight into the app grid; D-pad UP from the first
+  grid row returns to the field. This removes the need to dismiss the keyboard with BACK
+  before reaching the apps.
+- App grid columns and tile width are computed from the full screen width now that the
+  rail no longer reserves space.
+
 ### Added
 
 - Imported the supplied Stage 1 Android TV launcher source (`com.nyota.tv`) at

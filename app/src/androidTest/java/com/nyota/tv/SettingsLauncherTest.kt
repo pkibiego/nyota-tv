@@ -44,7 +44,8 @@ class SettingsLauncherTest {
                     }
                 }
 
-                activity.findViewById<View>(R.id.nav_quick_settings).performClick()
+                activity.findViewById<View>(R.id.nav_settings).performClick()
+                activity.findViewById<View>(R.id.settings_hub_quick_settings).performClick()
                 listOf(
                     R.id.quick_wifi,
                     R.id.quick_bluetooth,
@@ -53,7 +54,8 @@ class SettingsLauncherTest {
                     R.id.quick_apps
                 ).forEach { assertNotNull(activity.findViewById<View>(it)) }
 
-                activity.findViewById<View>(R.id.nav_system_settings).performClick()
+                activity.findViewById<View>(R.id.nav_settings).performClick()
+                activity.findViewById<View>(R.id.settings_hub_system_settings).performClick()
                 listOf(
                     R.id.system_network,
                     R.id.system_date,
