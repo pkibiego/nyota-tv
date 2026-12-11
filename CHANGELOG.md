@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- A TV enrols under its hardware model (`MIBOX4`, `MiTV-AESP0`) instead of the hardcoded
+  "Nyota TV", so two devices are distinguishable until an admin renames them to a room.
+
+### Changed
+
 - Release builds are minified and resource-shrunk (`isMinifyEnabled` + `isShrinkResources`)
   with explicit keeps for the WireGuard backend, `org.json` and manifest components:
   17.0 MB → 14.1 MB.

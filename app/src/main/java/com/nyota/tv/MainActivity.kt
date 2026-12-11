@@ -18,6 +18,7 @@ import com.nyota.tv.data.RecentsStore
 import com.nyota.tv.protection.ProtectionActions
 import com.nyota.tv.protection.ProtectionSnapshot
 import com.nyota.tv.protection.ProtectionState
+import com.nyota.tv.protection.DeviceName
 import com.nyota.tv.protection.vpn.ProtectionManager
 import com.nyota.tv.protection.vpn.ProtectionService
 import com.nyota.tv.system.ConnectivityMonitor
@@ -205,7 +206,7 @@ class MainActivity : android.app.Activity() {
                     requestNotifications
                 )
             }
-            protectionManager.pair("Nyota TV")
+            protectionManager.pair(DeviceName.displayName(Build.MODEL))
         }
 
         override fun cancelPairing() = protectionManager.cancelPairing()
@@ -237,7 +238,7 @@ class MainActivity : android.app.Activity() {
         }
 
         override fun rePair() {
-            protectionManager.rePair("Nyota TV")
+            protectionManager.rePair(DeviceName.displayName(Build.MODEL))
             ProtectionService.stop(this@MainActivity)
         }
 
