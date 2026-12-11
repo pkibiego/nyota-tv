@@ -81,3 +81,20 @@ def test_revocation_blocks_device_and_removes_peer(client, db_session):
     assert revoked.status_code == 200
     assert client.get("/api/v1/device/config", headers=_auth()).status_code == 401
     assert key not in client.app.state.peer_manager.list_peers()
+
+
+def test_heartbeat_is_rate_limited_per_device(client, db_session, app):
+    _seed(db_session)
+    app.state.settings.rate_limit_heartbeat = "2/m"
+    body = {
+        "app_version": "0.3.3",
+        "android_version": "12",
+        "vpn_state": "CONNECTED",
+        "dns_state": "CONNECTED",
+    }
+    for _ in range(2):
+        assert client.post("/api/v1/device/heartbeat", headers=_auth(), json=body).status_code == 200
+
+    limited = client.post("/api/v1/device/heartbeat", headers=_auth(), json=body)
+    assert limited.status_code == 429
+    assert int(limited.headers["Retry-After"]) >= 1

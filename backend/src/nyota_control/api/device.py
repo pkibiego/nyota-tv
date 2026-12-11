@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import status as http_status
 from sqlalchemy.orm import Session
 
 from nyota_control.api.deps import DeviceContext, get_current_device
@@ -13,6 +14,11 @@ from nyota_control.services.devices import (
     build_device_config,
     policy_for_device,
     record_heartbeat,
+)
+from nyota_control.services.rate_limit import (
+    RateLimitExceeded,
+    check_rate_limit,
+    parse_rate,
 )
 
 router = APIRouter(prefix="/device", tags=["device"])
@@ -31,9 +37,26 @@ def config(
 @router.post("/heartbeat", response_model=HeartbeatResponse)
 def heartbeat(
     payload: HeartbeatRequest,
+    request: Request,
     context: DeviceContext = Depends(get_current_device),
     db: Session = Depends(get_db),
 ) -> HeartbeatResponse:
+    settings = request.app.state.settings
+    try:
+        # Keyed per device: one misbehaving TV must not throttle the others. The default
+        # 120/m budget is twice the client's 60 s interval.
+        check_rate_limit(
+            db,
+            "device_heartbeat",
+            context.device.id,
+            parse_rate(settings.rate_limit_heartbeat),
+        )
+    except RateLimitExceeded as error:
+        raise HTTPException(
+            status_code=http_status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many heartbeats",
+            headers={"Retry-After": str(error.retry_after)},
+        ) from error
     policy = record_heartbeat(db, context.device, payload)
     return HeartbeatResponse(config_version=policy.config_version, policy=policy.name)
 
