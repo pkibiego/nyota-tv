@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Release builds are minified and resource-shrunk (`isMinifyEnabled` + `isShrinkResources`)
+  with explicit keeps for the WireGuard backend, `org.json` and manifest components:
+  17.0 MB → 14.1 MB.
+
 ### Fixed
 
 - Pairing redeem retries (3 attempts) and re-polls for a fresh token between attempts, so
