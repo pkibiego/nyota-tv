@@ -115,6 +115,9 @@ def redeem_enrolment(
         raise EnrolmentError("Invalid or expired token")
 
     public_key = validate_wireguard_key(payload.device_public_key)
+    if token.device_public_key is not None and token.device_public_key != public_key:
+        # Tokens issued through pairing belong to exactly one device key.
+        raise EnrolmentError("Token is not valid for this device key")
     duplicate = session.scalar(
         select(Device).where(Device.device_public_key == public_key)
     )

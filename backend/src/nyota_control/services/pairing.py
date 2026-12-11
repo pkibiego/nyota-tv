@@ -13,6 +13,10 @@ from nyota_control.services.audit import record_audit
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 PAIRING_TTL = timedelta(minutes=10)
 PRUNE_AFTER = timedelta(days=1)
+# How long after the first delivery a repeat poll may still be answered with a usable
+# token. Matches the enrolment token TTL: within it the token the TV may have missed would
+# still have been valid, so re-issuing one cannot extend the window indefinitely.
+DELIVERY_RETRY_WINDOW = timedelta(minutes=5)
 
 
 class PairingError(Exception):
@@ -73,34 +77,53 @@ def pairing_status(
         return "denied", None
     if pairing.expires_at <= now and pairing.approved_at is None:
         return "expired", None
-    if pairing.delivered_at is not None:
+    if (
+        pairing.delivered_at is not None
+        and now - pairing.delivered_at > DELIVERY_RETRY_WINDOW
+    ):
+        # Outside the retry window: the client has to pair again.
         return "delivered", None
     if pairing.approved_at is None:
         return "pending", None
     if pairing.approved_by_admin_id is None:
         raise PairingError("Pairing approval is incomplete", 409)
+
+    # A lost HTTP response must not strand the TV: re-issue a token while the pairing is
+    # approved and the retry window is open. Any token previously issued for this device key
+    # that is still unredeemed is expired in the same transaction, so there is never more
+    # than one redeemable token per pairing.
+    session.execute(
+        update(EnrolmentToken)
+        .where(
+            EnrolmentToken.device_public_key == pairing.device_public_key,
+            EnrolmentToken.redeemed_at.is_(None),
+        )
+        .values(expires_at=now)
+    )
     token = new_token()
     session.add(
         EnrolmentToken(
             token_hash=hash_token(token),
             display_name=pairing.display_name,
             created_by_admin_id=pairing.approved_by_admin_id,
+            device_public_key=pairing.device_public_key,
             created_at=now,
             expires_at=now + timedelta(minutes=5),
         )
     )
-    claimed = session.execute(
-        update(DevicePairing)
-        .where(
-            DevicePairing.id == pairing.id,
-            DevicePairing.approved_at.is_not(None),
-            DevicePairing.delivered_at.is_(None),
+    if pairing.delivered_at is None:
+        claimed = session.execute(
+            update(DevicePairing)
+            .where(
+                DevicePairing.id == pairing.id,
+                DevicePairing.approved_at.is_not(None),
+                DevicePairing.delivered_at.is_(None),
+            )
+            .values(delivered_at=now)
         )
-        .values(delivered_at=now)
-    )
-    if claimed.rowcount != 1:
-        session.rollback()
-        return "delivered", None
+        if claimed.rowcount != 1:
+            session.rollback()
+            return "delivered", None
     record_audit(
         session,
         "enrolment_token.create",

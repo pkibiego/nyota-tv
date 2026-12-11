@@ -100,6 +100,8 @@ class EnrolmentToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     redeemed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Set for tokens issued through pairing: only that device key may redeem them.
+    device_public_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
 
 class DevicePairing(Base):

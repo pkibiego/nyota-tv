@@ -1,13 +1,14 @@
 from datetime import timedelta
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from nyota_control.db.base import Base, utcnow
-from nyota_control.db.models import AdminUser, Device
+from nyota_control.db.models import AdminUser, Device, EnrolmentToken
 from nyota_control.schemas.pairing import PairingRequest
 from nyota_control.security import hash_password, hash_token
 from nyota_control.services.pairing import (
+    DELIVERY_RETRY_WINDOW,
     PairingError,
     approve_pairing,
     create_pairing,
@@ -49,15 +50,37 @@ def test_create_pairing_returns_code_and_stores_only_hash():
     assert poll_token not in pairing.poll_token_hash
 
 
-def test_approval_then_first_poll_returns_token_once():
+def test_a_lost_response_is_retried_within_the_window():
+    # The TV may never see the first token; a repeat poll must still yield a usable one.
     session = _session()
     admin = _admin(session)
     pairing, poll_token = create_pairing(session, _request())
     approve_pairing(session, pairing.id, admin.id)
-    state, token = pairing_status(session, pairing.code, poll_token)
+
+    state, first = pairing_status(session, pairing.code, poll_token)
+    assert (state, first is not None) == ("approved", True)
+
+    # The response was lost, so the TV polls again moments later.
+    state, second = pairing_status(session, pairing.code, poll_token)
     assert state == "approved"
-    assert token is not None
-    assert pairing_status(session, pairing.code, poll_token)[0] == "delivered"
+    assert second is not None and second != first
+
+    # A re-issue expires the previous unredeemed token: never two redeemable tokens.
+    previous = session.scalar(
+        select(EnrolmentToken).where(EnrolmentToken.token_hash == hash_token(first))
+    )
+    latest = session.scalar(
+        select(EnrolmentToken).where(EnrolmentToken.token_hash == hash_token(second))
+    )
+    assert previous.expires_at <= latest.created_at
+    assert latest.expires_at > latest.created_at
+
+    # Tokens issued through pairing are bound to the pairing device key.
+    assert latest.device_public_key == KEY
+
+    # Once the retry window has passed the pairing reports delivered instead.
+    later = utcnow() + DELIVERY_RETRY_WINDOW + timedelta(seconds=1)
+    assert pairing_status(session, pairing.code, poll_token, now=later)[0] == "delivered"
 
 
 def test_wrong_poll_token_is_not_found():
