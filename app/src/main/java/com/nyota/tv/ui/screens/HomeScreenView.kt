@@ -112,9 +112,7 @@ class HomeScreenView(
     }
 
     private fun build() {
-        content.addView(title("Your TV. Your space.", 30f), matchWrap(top = dp(4)))
-        content.addView(subtitle("Your applications, ready when you are."), matchWrap())
-        content.addView(heading("Favourites"), matchHeight(dp(30), top = dp(10)))
+        content.addView(heading("Favourites"), matchHeight(dp(30), top = dp(4)))
         content.addView(favouritesHint, matchWrap())
         content.addView(favouritesGrid, matchWrap())
 
@@ -171,19 +169,6 @@ class HomeScreenView(
         protectionCard.visibility =
             if (ProtectionSummaryPolicy.isDnsFilteringActive(snapshot)) View.GONE
             else View.VISIBLE
-    }
-
-    private fun title(text: String, size: Float): TextView = TextView(context).apply {
-        this.text = text
-        textSize = size
-        setTextColor(context.getColor(R.color.nyota_text_primary))
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    }
-
-    private fun subtitle(text: String): TextView = TextView(context).apply {
-        this.text = text
-        textSize = 15f
-        setTextColor(context.getColor(R.color.nyota_text_secondary))
     }
 
     private fun heading(text: String): TextView = TextView(context).apply {

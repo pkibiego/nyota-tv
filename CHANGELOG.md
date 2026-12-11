@@ -14,6 +14,8 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Removed the "Your TV. Your space." headline and its subtitle from Home so the section
+  headings and tiles start at the top of the screen.
 - The Protection card on Home hides itself once DNS filtering is genuinely active (tunnel
   connected *and* a DNS probe verified within the freshness window). Protection stays
   reachable from the gear → Settings hub, and the top-bar chip still reports state.
