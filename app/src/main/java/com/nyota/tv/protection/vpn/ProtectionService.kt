@@ -108,9 +108,15 @@ class ProtectionService : Service() {
 
     private fun updateNotification(snapshot: ProtectionSnapshot) {
         if (snapshot.tunnel == ProtectionState.NOT_CONFIGURED) return
+        val text = if (snapshot.tunnel == ProtectionState.CONNECTED) {
+            "${snapshot.tunnel.label} · DNS ${snapshot.dns.label}"
+        } else {
+            // Be explicit: a down tunnel means lookups leave the TV unfiltered.
+            "Tunnel down — DNS is not filtered"
+        }
         getSystemService(NotificationManager::class.java).notify(
             NOTIFICATION_ID,
-            buildNotification("${snapshot.tunnel.label} · DNS ${snapshot.dns.label}")
+            buildNotification(text)
         )
     }
 

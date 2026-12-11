@@ -2,6 +2,7 @@ package com.nyota.tv.ui.screens
 
 import android.content.Context
 import android.graphics.Typeface
+import android.provider.Settings
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
@@ -13,6 +14,7 @@ import com.nyota.tv.R
 import com.nyota.tv.protection.ProtectionAction
 import com.nyota.tv.protection.ProtectionActions
 import com.nyota.tv.protection.ProtectionSnapshot
+import com.nyota.tv.protection.diagnostics.PrivateDns
 import com.nyota.tv.protection.ProtectionState
 import com.nyota.tv.protection.ProtectionSummaryPolicy
 import com.nyota.tv.protection.ProtectionTone
@@ -53,6 +55,18 @@ class ProtectionScreenView(
     private val tunnelStatus = statusValue(R.id.protection_tunnel_status)
     private val dnsStatus = statusValue(R.id.protection_dns_status)
     private val backendStatus = statusValue(R.id.protection_backend_status)
+    private val privateDnsWarning = TextView(context).apply {
+        id = R.id.protection_private_dns
+        textSize = 13f
+        setTextColor(context.getColor(R.color.nyota_warning))
+        visibility = View.GONE
+    }
+    private val failOpenWarning = TextView(context).apply {
+        id = R.id.protection_fail_open
+        textSize = 13f
+        setTextColor(context.getColor(R.color.nyota_warning))
+        visibility = View.GONE
+    }
     private val identity = TextView(context).apply {
         id = R.id.protection_identity
         textSize = 13f
@@ -99,6 +113,8 @@ class ProtectionScreenView(
         content.addView(statusRow("VPN tunnel", tunnelStatus), matchWrap(top = dp(18)))
         content.addView(statusRow("DNS filtering", dnsStatus), matchWrap(top = dp(8)))
         content.addView(statusRow("Nyota Control", backendStatus), matchWrap(top = dp(8)))
+        content.addView(privateDnsWarning, matchWrap(top = dp(10)))
+        content.addView(failOpenWarning, matchWrap(top = dp(6)))
         content.addView(identity, matchWrap(top = dp(10)))
 
         content.addView(heading("More actions"), matchWrap(top = dp(20)))
@@ -141,6 +157,23 @@ class ProtectionScreenView(
             snapshot.assignedAddress?.let { "Address $it" },
             snapshot.policy?.let { "Policy $it" }
         ).joinToString(" · ").ifBlank { "No protection identity yet" }
+
+        val privateDns = PrivateDns.warning(
+            Settings.Global.getString(context.contentResolver, "private_dns_mode"),
+            Settings.Global.getString(context.contentResolver, "private_dns_specifier")
+        )
+        privateDnsWarning.text = privateDns.orEmpty()
+        privateDnsWarning.visibility = if (privateDns == null) View.GONE else View.VISIBLE
+
+        // Fail-open: with autoConnect armed but the tunnel down, lookups go to the ISP
+        // unfiltered. Say so rather than leaving a green-looking screen.
+        val configured = snapshot.tunnel != ProtectionState.NOT_CONFIGURED
+        val failOpen = configured && snapshot.tunnel != ProtectionState.CONNECTED
+        if (failOpen) {
+            failOpenWarning.text =
+                "DNS is not being filtered: while the tunnel is down, lookups go to your ISP."
+        }
+        failOpenWarning.visibility = if (failOpen) View.VISIBLE else View.GONE
 
         val pairing = snapshot.pairing
         val waiting = pairing.status == PairingStatus.WAITING_FOR_ADMIN

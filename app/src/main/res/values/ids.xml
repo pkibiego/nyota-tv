@@ -53,6 +53,8 @@
     <item name="protection_outcome" type="id" />
     <item name="protection_outcome_detail" type="id" />
     <item name="protection_identity" type="id" />
+    <item name="protection_private_dns" type="id" />
+    <item name="protection_fail_open" type="id" />
     <item name="quick_wifi" type="id" />
     <item name="quick_bluetooth" type="id" />
     <item name="quick_display" type="id" />

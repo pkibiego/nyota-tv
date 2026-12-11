@@ -29,6 +29,18 @@ All notable changes to this project are documented in this file.
   data bind has populated the favourites/games grids (previously it fell through to the
   last button, which scrolled the screen to the bottom).
 
+### Added
+
+- Protection screen and status chip call out a **Private DNS** override
+  (`hostname`/`opportunistic`), naming the resolver lookups go to instead of Nyota's.
+
+### Changed
+
+- DNS fail-open is now stated rather than implied: the Protection screen shows *"DNS is not
+  being filtered: while the tunnel is down, lookups go to your ISP."* and the ongoing
+  notification reads *"Tunnel down — DNS is not filtered"*. See
+  `docs/nyota-dns-fail-open.md` for the current behaviour and the lockdown trade-off.
+
 ### Security
 
 - Pairing-issued enrolment tokens are bound to the pairing's device key

@@ -2,6 +2,7 @@ package com.nyota.tv.ui
 
 import android.content.Context
 import android.graphics.Typeface
+import android.provider.Settings
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.nyota.tv.R
 import com.nyota.tv.protection.ProtectionSnapshot
+import com.nyota.tv.protection.diagnostics.PrivateDns
 import com.nyota.tv.system.ConnectivityMonitor
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -91,7 +93,10 @@ class StatusBarView(context: Context) : LinearLayout(context) {
     }
 
     fun setProtection(snapshot: ProtectionSnapshot) {
-        protectionView.text = "● ${snapshot.tunnel.label}"
+        val privateDns = PrivateDns.chipSuffix(
+            Settings.Global.getString(context.contentResolver, "private_dns_mode")
+        )
+        protectionView.text = "● ${snapshot.tunnel.label}${privateDns.orEmpty()}"
     }
 
     fun startClock() {
