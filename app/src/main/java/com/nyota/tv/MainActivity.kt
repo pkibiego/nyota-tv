@@ -54,6 +54,7 @@ class MainActivity : android.app.Activity() {
     private var homeScreen: HomeScreenView? = null
     private var allAppsScreen: AllAppsScreenView? = null
     private var protectionScreen: ProtectionScreenView? = null
+    private var homeFocusApplied = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -278,6 +279,13 @@ class MainActivity : android.app.Activity() {
         homeScreen?.bind(apps, favourites, recentsStore.packages(), snapshot)
         allAppsScreen?.bind(apps, favourites)
         protectionScreen?.bind(snapshot)
+        // The shell focuses the section before the first bind, when the grids are still
+        // empty, so focus fell through to the last button and the home screen opened
+        // scrolled past Favourites and Games. Re-apply it once the data is in.
+        if (!homeFocusApplied && currentSection == Section.HOME) {
+            homeFocusApplied = true
+            sections[Section.HOME]?.focusFirst()
+        }
     }
 
     private fun refreshProtection(snapshot: ProtectionSnapshot) {

@@ -12,6 +12,12 @@ All notable changes to this project are documented in this file.
   top-most, so Android re-delivers a MAIN/HOME intent (`onNewIntent`) instead of starting a
   new task — previously that was ignored and the pairing page stayed on screen.
 
+### Fixed
+
+- Home no longer opens scrolled past its first rows: focus is applied again once the
+  first data bind has populated the favourites/games grids (previously it fell through to
+  the last button, which scrolled the screen to the bottom).
+
 ### Changed
 
 - Removed the "Your TV. Your space." headline and its subtitle from Home so the section
