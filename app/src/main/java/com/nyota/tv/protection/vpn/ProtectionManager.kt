@@ -46,14 +46,22 @@ class ProtectionManager(context: Context) {
     private var snapshot = ProtectionSnapshot()
 
     init {
-        store.load()?.let { stored ->
-            snapshot = ProtectionSnapshot(
+        val stored = store.load()
+        when {
+            stored != null -> snapshot = ProtectionSnapshot(
                 tunnel = ProtectionState.DISCONNECTED,
                 backend = ProtectionState.NOT_CONFIGURED,
                 configVersion = stored.config.configVersion,
                 policy = stored.config.policy,
                 assignedAddress = stored.config.address,
                 endpoint = stored.config.endpoint
+            )
+            // A transient read failure keeps the stored identity; say so instead of
+            // pretending the TV was never set up.
+            store.lastLoadError != null -> snapshot = ProtectionSnapshot(
+                tunnel = ProtectionState.ERROR,
+                detail = "Stored protection could not be read; it has been kept and will be " +
+                    "retried (" + (store.lastLoadError?.javaClass?.simpleName ?: "error") + ")"
             )
         }
     }

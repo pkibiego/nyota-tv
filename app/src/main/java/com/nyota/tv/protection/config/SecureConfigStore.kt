@@ -1,10 +1,13 @@
 package com.nyota.tv.protection.config
 
 import android.content.Context
+import java.security.UnrecoverableKeyException
 import java.util.Base64
+import javax.crypto.AEADBadTagException
 import com.nyota.tv.protection.model.PendingPairing
 import com.nyota.tv.protection.model.StoredProtection
 import com.nyota.tv.protection.model.TunnelConfig
+import org.json.JSONException
 import org.json.JSONObject
 
 interface SecretStore {
@@ -30,6 +33,14 @@ class SecureConfigStore(
 ) {
     constructor(context: Context) : this(SharedPreferencesSecretStore(context))
 
+    /**
+     * Last read failure that was **not** treated as corruption. The encrypted blob is kept in
+     * that case, so a transient Keystore/provider error never silently unpairs the TV.
+     */
+    @Volatile
+    var lastLoadError: Throwable? = null
+        private set
+
     fun save(value: StoredProtection) {
         val json = JSONObject()
             .put("api_token", value.apiToken)
@@ -51,11 +62,26 @@ class SecureConfigStore(
         store.write("blob", Base64.getEncoder().encodeToString(encrypted))
     }
 
-    fun load(): StoredProtection? = runCatching {
+    fun load(): StoredProtection? {
         val blob = store.read("blob") ?: return null
+        return try {
+            decodeProtection(blob)
+        } catch (error: Throwable) {
+            if (ConfigLoadFailure.isCorruption(error)) {
+                lastLoadError = null
+                clear()
+            } else {
+                // Keep the blob: the identity is still valid, the read just failed.
+                lastLoadError = error
+            }
+            null
+        }
+    }
+
+    private fun decodeProtection(blob: String): StoredProtection {
         val json = JSONObject(String(cipher.decrypt(Base64.getDecoder().decode(blob))))
         val config = json.getJSONObject("config")
-        StoredProtection(
+        return StoredProtection(
             apiToken = json.getString("api_token"),
             privateKey = json.getString("private_key"),
             config = TunnelConfig(
@@ -70,9 +96,6 @@ class SecureConfigStore(
             ),
             autoConnect = json.getBoolean("auto_connect")
         )
-    }.getOrElse {
-        clear()
-        null
     }
 
     fun savePending(value: PendingPairing) {
@@ -86,19 +109,26 @@ class SecureConfigStore(
         store.write("pending", Base64.getEncoder().encodeToString(encrypted))
     }
 
-    fun loadPending(): PendingPairing? = runCatching {
+    fun loadPending(): PendingPairing? {
         val blob = store.read("pending") ?: return null
-        val json = JSONObject(String(cipher.decrypt(Base64.getDecoder().decode(blob))))
-        PendingPairing(
-            code = json.getString("code"),
-            pollToken = json.getString("poll_token"),
-            privateKey = json.getString("private_key"),
-            displayName = json.getString("display_name"),
-            expiresAtMillis = json.getLong("expires_at")
-        )
-    }.getOrElse {
-        clearPending()
-        null
+        return try {
+            val json = JSONObject(String(cipher.decrypt(Base64.getDecoder().decode(blob))))
+            PendingPairing(
+                code = json.getString("code"),
+                pollToken = json.getString("poll_token"),
+                privateKey = json.getString("private_key"),
+                displayName = json.getString("display_name"),
+                expiresAtMillis = json.getLong("expires_at")
+            )
+        } catch (error: Throwable) {
+            if (ConfigLoadFailure.isCorruption(error)) {
+                lastLoadError = null
+                clearPending()
+            } else {
+                lastLoadError = error
+            }
+            null
+        }
     }
 
     fun clearPending() {
