@@ -51,6 +51,9 @@ class ProtectionManager(context: Context) {
     @Volatile
     private var snapshot = ProtectionSnapshot()
 
+    /** Serialises the read-modify-write in [publish] and the pairing snapshot updates. */
+    private val stateLock = Any()
+
     init {
         val stored = store.load()
         when {
@@ -76,9 +79,9 @@ class ProtectionManager(context: Context) {
         api = api,
         store = store,
         identity = identity,
-        onPairing = {
-            pairingSnapshot = it
-            publish(snapshot)
+        onPairing = { pairing ->
+            synchronized(stateLock) { pairingSnapshot = pairing }
+            publish(snapshot())
         },
         onEnrolled = {
             publish(
@@ -365,10 +368,15 @@ class ProtectionManager(context: Context) {
     }
 
     private fun publish(next: ProtectionSnapshot) {
-        snapshot = next.copy(
-            lastUpdatedMillis = System.currentTimeMillis(),
-            pairing = pairingSnapshot
-        )
-        handler.post { listeners.forEach { it(snapshot) } }
+        // Copying in `next` and attaching the pairing snapshot was a read-modify-write: two
+        // threads (executor, service, main) could interleave and publish a snapshot with a
+        // pairing state that belonged to a different update.
+        val published = synchronized(stateLock) {
+            next.copy(
+                lastUpdatedMillis = System.currentTimeMillis(),
+                pairing = pairingSnapshot
+            ).also { snapshot = it }
+        }
+        handler.post { listeners.forEach { it(published) } }
     }
 }
