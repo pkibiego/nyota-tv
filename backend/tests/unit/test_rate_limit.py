@@ -32,3 +32,32 @@ def test_limit_is_enforced_and_resets_in_next_window(db_session):
 
     later = now + timedelta(seconds=61)
     check_rate_limit(db_session, "login", key, spec, now=later)
+
+
+def test_rate_limit_rows_are_prunable(db_session):
+    from nyota_control.db.models import RateLimit
+    from nyota_control.db.base import utcnow
+    from datetime import timedelta
+
+    stale = RateLimit(
+        bucket="admin_login",
+        key_hash="stale",
+        window_start=utcnow() - timedelta(days=2),
+        count=3,
+    )
+    fresh = RateLimit(
+        bucket="admin_login",
+        key_hash="fresh",
+        window_start=utcnow(),
+        count=1,
+    )
+    db_session.add_all([stale, fresh])
+    db_session.commit()
+
+    from sqlalchemy import delete
+    cutoff = utcnow() - timedelta(hours=24)
+    db_session.execute(delete(RateLimit).where(RateLimit.window_start < cutoff))
+    db_session.commit()
+
+    remaining = [row.key_hash for row in db_session.query(RateLimit).all()]
+    assert remaining == ["fresh"]

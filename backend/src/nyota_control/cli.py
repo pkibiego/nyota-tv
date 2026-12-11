@@ -6,7 +6,7 @@ from sqlalchemy import delete, select
 
 from nyota_control.config import get_settings
 from nyota_control.db.base import utcnow
-from nyota_control.db.models import AdminUser, DeviceHeartbeat
+from nyota_control.db.models import AdminUser, DeviceHeartbeat, RateLimit
 from nyota_control.db.session import build_engine, build_session_factory
 from nyota_control.main import build_peer_manager
 from nyota_control.security import hash_password
@@ -64,6 +64,17 @@ def purge_heartbeats(args) -> None:
     print(f"Purged heartbeats older than {args.days} days")
 
 
+def purge_rate_limits(args) -> None:
+    """Delete rate-limit rows whose window is long over; nothing reads them again."""
+    _, factory = _session()
+    cutoff = utcnow() - timedelta(hours=args.hours)
+    with factory() as session:
+        result = session.execute(delete(RateLimit).where(RateLimit.window_start < cutoff))
+        session.commit()
+        removed = result.rowcount
+    print(f"Purged {removed} rate-limit rows older than {args.hours}h")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="nyota-control")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -78,6 +89,9 @@ def main() -> None:
     purge = sub.add_parser("purge-heartbeats")
     purge.add_argument("--days", type=int, default=90)
     purge.set_defaults(func=purge_heartbeats)
+    limits = sub.add_parser("purge-rate-limits")
+    limits.add_argument("--hours", type=int, default=24)
+    limits.set_defaults(func=purge_rate_limits)
 
     args = parser.parse_args()
     args.func(args)
