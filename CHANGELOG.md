@@ -4,19 +4,53 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Notification **Disconnect** now actually stops `ProtectionService`; `scheduleHeartbeat()`
+  no longer cancels the pending `stopSelf()` (it only cancels its own runnable), and the
+  disconnect path skips the heartbeat and asks for `START_NOT_STICKY`.
+- A **lost HTTP response during pairing** no longer strands the TV: while the pairing is
+  approved and inside the 5-minute retry window a repeat poll is answered with a fresh
+  token, and every other unredeemed token for that device key is expired in the same
+  transaction.
+- `SecureConfigStore` only clears the stored identity on definite corruption (AEAD tag
+  mismatch, unrecoverable key, JSON/schema error). Transient keystore or provider errors
+  keep the blob, set `lastLoadError`, and surface an ERROR snapshot with a retry detail.
+- Enrolment redeem claims its token atomically (`UPDATE … WHERE redeemed_at IS NULL`), so
+  one token can no longer enrol two devices.
+- `ProtectionManager` state is `@Volatile`, and `autoConnect` is only persisted after the
+  stored config validates — a broken config no longer arms a connect attempt on every boot.
+- Home no longer opens scrolled past its first rows: focus is applied again once the first
+  data bind has populated the favourites/games grids (previously it fell through to the
+  last button, which scrolled the screen to the bottom).
+
+### Security
+
+- Pairing-issued enrolment tokens are bound to the pairing's device key
+  (`enrolment_tokens.device_public_key`, migration `c4a1b7e9f2d3`); a different key is
+  rejected before any state is created. Admin-created tokens stay unbound.
+- Admin login has a second, IP-only rate-limit bucket (`rate_limit_login_ip`, 25/15m) so a
+  password cannot be sprayed across usernames, and `admin.login_failed` no longer stores
+  the typed username (only whether it matched an account plus a 12-hex hash).
+- Device heartbeat now enforces `rate_limit_heartbeat` per device and returns 429 with
+  `Retry-After`.
+- `/docs`, `/redoc` and `/openapi.json` are disabled unless `NYOTA_EXPOSE_DOCS` is set
+  (default: development only); the nginx example also 404s them on the public vhost.
+
 ### Added
 
+- `nyota-control purge-rate-limits --hours 24`, documented next to the backup timer in
+  `backend/deploy/README.md`.
 - Home now has a **Games** section listing every installed app whose application declares
   `CATEGORY_GAME`; it disappears entirely when the TV has no games.
 - HOME now always returns to the home section. As the default launcher this activity stays
   top-most, so Android re-delivers a MAIN/HOME intent (`onNewIntent`) instead of starting a
   new task — previously that was ignored and the pairing page stayed on screen.
 
-### Fixed
+### Removed
 
-- Home no longer opens scrolled past its first rows: focus is applied again once the
-  first data bind has populated the favourites/games grids (previously it fell through to
-  the last button, which scrolled the screen to the bottom).
+- `ui/NavRailView.kt`, the retired five-section rail. It was unreferenced after navigation
+  moved to the top bar; `Section` keeps its ids for the shell's stable view ids.
 
 ### Changed
 
