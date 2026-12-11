@@ -80,7 +80,15 @@ def create_app(
         yield
         engine.dispose()
 
-    app = FastAPI(title="Nyota Control", version="0.1.0", lifespan=lifespan)
+    docs_url = "/docs" if settings.docs_enabled else None
+    app = FastAPI(
+        title="Nyota Control",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url=docs_url,
+        redoc_url="/redoc" if settings.docs_enabled else None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
+    )
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = session_factory

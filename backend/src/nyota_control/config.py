@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     adguard_username: str = ""
     adguard_password: str = ""
     adguard_allowlist_filter_url: str = "http://127.0.0.1:8001/internal/allowlist.txt"
+    # Keep /docs, /redoc and /openapi.json closed unless explicitly enabled. Defaults to
+    # on only in development so the interactive docs stay handy locally.
+    expose_docs: bool | None = None
     rate_limit_login: str = "5/15m"
     # Harder ceiling for a single source IP, so one password cannot be sprayed across
     # many usernames while staying under the per-(ip, username) bucket above.
@@ -50,6 +53,12 @@ class Settings(BaseSettings):
             raise ValueError("dns_address must belong to tunnel_subnet")
         if server == network.network_address or server == network.broadcast_address:
             raise ValueError("server_tunnel_ip must be a usable host address")
+
+    @property
+    def docs_enabled(self) -> bool:
+        if self.expose_docs is not None:
+            return self.expose_docs
+        return self.env == "development"
 
     @property
     def trusted_hosts(self) -> list[str]:
