@@ -1,7 +1,9 @@
 from datetime import timedelta
+from typing import cast
 from ipaddress import IPv4Network
 
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
 from nyota_control.db.base import new_id, utcnow
@@ -75,6 +77,28 @@ def create_enrolment_token(
     return token, record
 
 
+def claim_enrolment_token(session: Session, token_id: str, now=None) -> bool:
+    """Atomically mark a token redeemed.
+
+    Returns False when another request already claimed it or when it expired, so callers
+    never enrol two devices from one token.
+    """
+    moment = now or utcnow()
+    claimed = cast(
+        CursorResult,
+        session.execute(
+            update(EnrolmentToken)
+            .where(
+                EnrolmentToken.id == token_id,
+                EnrolmentToken.redeemed_at.is_(None),
+                EnrolmentToken.expires_at > moment,
+            )
+            .values(redeemed_at=moment)
+        ),
+    )
+    return claimed.rowcount == 1
+
+
 def redeem_enrolment(
     session: Session,
     settings,
@@ -105,6 +129,12 @@ def redeem_enrolment(
     if policy is None:
         raise EnrolmentError("Default policy is not configured")
 
+    # Claim the token atomically before creating anything. The previous check-then-set
+    # could be interleaved by two concurrent redeems, both of which then enrolled a device.
+    if not claim_enrolment_token(session, token.id, now):
+        session.rollback()
+        raise EnrolmentError("Invalid or expired token")
+
     device = Device(
         id=new_id(),
         display_name=payload.display_name,
@@ -121,7 +151,6 @@ def redeem_enrolment(
         credential_hash=hash_token(credential_token),
     )
     session.add_all([device, credential])
-    token.redeemed_at = now
     record_audit(
         session,
         "device.register",
