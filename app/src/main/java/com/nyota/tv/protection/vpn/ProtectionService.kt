@@ -44,10 +44,16 @@ class ProtectionService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForegroundCompat()
-        when (intent?.action) {
+        val action = intent?.action
+        when (action) {
             ACTION_DISCONNECT -> {
+                // Disconnect tears the tunnel down and then stops; it must not arm the
+                // heartbeat, because the heartbeat's handler traffic used to cancel this
+                // stopSelf() and leave the service, its notification and a 60 s poll alive.
                 manager.disconnect()
+                handler.removeCallbacks(heartbeat)
                 handler.postDelayed({ stopSelf() }, 1_000)
+                return START_NOT_STICKY
             }
             ACTION_SYNC -> executor.execute { manager.syncConfig() }
             ACTION_RECONNECT, ACTION_CONNECT, null -> {
@@ -56,7 +62,7 @@ class ProtectionService : Service() {
             }
         }
         scheduleHeartbeat()
-        return START_STICKY
+        return if (ServiceActions.requestsStickyRestart(action)) START_STICKY else START_NOT_STICKY
     }
 
     private fun startForegroundCompat() {
@@ -125,44 +131,50 @@ class ProtectionService : Service() {
         connectivity.registerDefaultNetworkCallback(networkCallback)
     }
 
-    private fun scheduleHeartbeat() {
-        handler.removeCallbacksAndMessages(null)
-        val tick = object : Runnable {
-            override fun run() {
-                executor.execute {
-                    val stored = SecureConfigStore(this@ProtectionService).load()
-                        ?: return@execute
-                    val current = manager.snapshot()
-                    runCatching {
-                        val version = manager.api.sendHeartbeat(
-                            stored.apiToken,
-                            current.tunnel.name,
-                            current.dns.name
-                        )
-                        manager.noteBackendSuccess()
-                        if (version != stored.config.configVersion) {
-                            manager.syncConfig()
-                        }
-                    }.onFailure { error ->
-                        if (error is ApiException.Unauthorized) {
-                            manager.syncConfig()
-                        } else {
-                            manager.noteBackendFailure()
-                        }
+    private val heartbeat = object : Runnable {
+        override fun run() {
+            executor.execute {
+                val stored = SecureConfigStore(this@ProtectionService).load()
+                    ?: return@execute
+                val current = manager.snapshot()
+                runCatching {
+                    val version = manager.api.sendHeartbeat(
+                        stored.apiToken,
+                        current.tunnel.name,
+                        current.dns.name
+                    )
+                    manager.noteBackendSuccess()
+                    if (version != stored.config.configVersion) {
+                        manager.syncConfig()
                     }
-                    manager.recheckDns()
+                }.onFailure { error ->
+                    if (error is ApiException.Unauthorized) {
+                        manager.syncConfig()
+                    } else {
+                        manager.noteBackendFailure()
+                    }
                 }
-                handler.postDelayed(this, 60_000)
+                manager.recheckDns()
             }
+            handler.postDelayed(this, HEARTBEAT_INTERVAL_MS)
         }
-        handler.post(tick)
+    }
+
+    /**
+     * Cancels and re-arms only the heartbeat. It previously called
+     * removeCallbacksAndMessages(null), which also swallowed the disconnect path's pending
+     * stopSelf() and any other work posted to this handler.
+     */
+    private fun scheduleHeartbeat() {
+        handler.removeCallbacks(heartbeat)
+        handler.post(heartbeat)
     }
 
     override fun onDestroy() {
         manager.removeListener(stateListener)
         callback?.let { runCatching { connectivity.unregisterNetworkCallback(it) } }
         callback = null
-        handler.removeCallbacksAndMessages(null)
+        handler.removeCallbacks(heartbeat)
         executor.shutdownNow()
         super.onDestroy()
     }
@@ -170,12 +182,13 @@ class ProtectionService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
-        const val ACTION_CONNECT = "com.nyota.tv.protection.CONNECT"
-        const val ACTION_DISCONNECT = "com.nyota.tv.protection.DISCONNECT"
-        const val ACTION_RECONNECT = "com.nyota.tv.protection.RECONNECT"
-        const val ACTION_SYNC = "com.nyota.tv.protection.SYNC"
+        val ACTION_CONNECT = ServiceActions.CONNECT
+        val ACTION_DISCONNECT = ServiceActions.DISCONNECT
+        val ACTION_RECONNECT = ServiceActions.RECONNECT
+        val ACTION_SYNC = ServiceActions.SYNC
         private const val CHANNEL = "nyota_protection"
         private const val NOTIFICATION_ID = 4101
+        private const val HEARTBEAT_INTERVAL_MS = 60_000L
 
         fun start(context: Context) {
             val intent = Intent(context, ProtectionService::class.java)
