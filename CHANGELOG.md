@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Pairing redeem retries (3 attempts) and re-polls for a fresh token between attempts, so
+  a lost redeem response no longer leaves the TV approved-but-unenrolled.
+- `ProtectionManager.publish()` serialises its read-modify-write, so two threads can no
+  longer publish a snapshot carrying the other update's pairing state.
+
 - Notification **Disconnect** now actually stops `ProtectionService`; `scheduleHeartbeat()`
   no longer cancels the pending `stopSelf()` (it only cancels its own runnable), and the
   disconnect path skips the heartbeat and asks for `START_NOT_STICKY`.
