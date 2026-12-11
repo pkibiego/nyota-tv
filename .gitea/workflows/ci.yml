@@ -1,0 +1,49 @@
+# CI for nyota-tv.
+#
+# Gitea Actions reads this file; the syntax is GitHub-compatible, so a mirror on GitHub can
+# use the same content at .github/workflows/ci.yml unchanged.
+#
+# Fork or self-host override: pass -PnyotaApiBaseUrl=https://… to Gradle if the default
+# (https://nyota.tands.co.ke) is not your backend. The release build is not produced here —
+# it needs keystore/keystore.properties, which never leaves the build machine.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest -q
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: JVM unit tests
+        run: ./gradlew --console=plain :app:testDebugUnitTest
+      - name: Debug APK
+        run: ./gradlew --console=plain :app:assembleDebug
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: app/build/test-results/testDebugUnitTest
+          if-no-files-found: ignore
