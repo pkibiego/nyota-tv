@@ -138,6 +138,49 @@ class AllAppsScreenTest {
         }
     }
 
+
+    @Test
+    fun dpadDownFromFiltersLandsOnSearchBeforeTheGrid() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.nav_all_apps).performClick()
+            }
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            instrumentation.waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertTrue(
+                    "focus starts on the active filter",
+                    activity.findViewById<View>(R.id.filter_all).requestFocus()
+                )
+            }
+            instrumentation.waitForIdleSync()
+
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
+            instrumentation.waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                assertEquals(
+                    "Down from the filters must land on Search, not skip it for the grid",
+                    R.id.search_field,
+                    activity.currentFocus?.id
+                )
+            }
+
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(
+                    "Down from Search must drop into the app grid",
+                    isInside(
+                        activity.currentFocus,
+                        activity.findViewById<View>(R.id.all_apps_grid)
+                    )
+                )
+            }
+        }
+    }
+
     private fun isInside(child: View?, ancestor: View): Boolean {
         var current: View? = child
         while (current != null) {

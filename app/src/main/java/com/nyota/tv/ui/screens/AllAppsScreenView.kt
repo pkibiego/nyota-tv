@@ -119,16 +119,23 @@ class AllAppsScreenView(
             }
         }
         setOnKeyListener { _, keyCode, event ->
-            if (event.action != KeyEvent.ACTION_UP) return@setOnKeyListener false
             when (keyCode) {
-                KeyEvent.KEYCODE_DPAD_DOWN -> enterGrid()
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (event.action == KeyEvent.ACTION_DOWN) enterGrid() else false
+                }
                 KeyEvent.KEYCODE_DPAD_CENTER,
                 KeyEvent.KEYCODE_ENTER,
                 KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                    showKeyboard()
-                    true
+                    if (event.action == KeyEvent.ACTION_UP) {
+                        showKeyboard()
+                        true
+                    } else {
+                        false
+                    }
                 }
-                KeyEvent.KEYCODE_BACK -> hideKeyboard()
+                KeyEvent.KEYCODE_BACK -> {
+                    if (event.action == KeyEvent.ACTION_UP) hideKeyboard() else false
+                }
                 else -> false
             }
         }
@@ -225,6 +232,22 @@ class AllAppsScreenView(
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(10) })
 
+        // Moving down from the filters/sort must land on Search before the grid.
+        val downToSearch = View.OnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                searchField.requestFocus()
+                true
+            } else {
+                false
+            }
+        }
+        filterButtons.values.forEach {
+            it.nextFocusDownId = R.id.search_field
+            it.setOnKeyListener(downToSearch)
+        }
+        sortButton.nextFocusDownId = R.id.search_field
+        sortButton.setOnKeyListener(downToSearch)
+
         addView(hintView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -272,6 +295,7 @@ class AllAppsScreenView(
         clearButton.visibility = if (hasQuery) View.VISIBLE else View.INVISIBLE
         clearButton.isFocusable = hasQuery
         filterButtons.forEach { (filter, button) -> button.setSelected(state.filter == filter) }
+        searchField.nextFocusUpId = filterButtons[state.filter]?.id ?: R.id.search_field
         styleSearch()
     }
 
