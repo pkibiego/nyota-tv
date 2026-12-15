@@ -32,6 +32,8 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- **All Apps search is no longer skipped when moving down**: pressing DOWN from the filter
+  or sort row now focuses Search first; a second DOWN enters the app grid.
 - **System settings now reaches the TV's main settings menu and Developer options**: added
   *TV settings* (`android.settings.SETTINGS`) and *Developer options*
   (`android.settings.APPLICATION_DEVELOPMENT_SETTINGS`) shortcuts. Settings actions that
