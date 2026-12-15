@@ -10,37 +10,42 @@ class QuickSettingsScreenView(
     launcher: SettingsLauncher
 ) : SettingsShortcutScreenView(
     context,
-    "Quick Settings",
+    "TV shortcuts",
     listOf(
         SettingsShortcut(
             R.id.quick_wifi,
             "Wi-Fi",
             "Open network and Wi-Fi settings",
-            Settings.ACTION_WIFI_SETTINGS
+            Settings.ACTION_WIFI_SETTINGS,
+            R.drawable.ic_wifi
         ),
         SettingsShortcut(
             R.id.quick_bluetooth,
             "Bluetooth",
             "Open Bluetooth settings",
-            Settings.ACTION_BLUETOOTH_SETTINGS
+            Settings.ACTION_BLUETOOTH_SETTINGS,
+            R.drawable.ic_bluetooth
         ),
         SettingsShortcut(
             R.id.quick_display,
             "Display",
             "Open display and picture settings",
-            Settings.ACTION_DISPLAY_SETTINGS
+            Settings.ACTION_DISPLAY_SETTINGS,
+            R.drawable.ic_display
         ),
         SettingsShortcut(
             R.id.quick_sound,
             "Sound",
             "Open sound and audio settings",
-            Settings.ACTION_SOUND_SETTINGS
+            Settings.ACTION_SOUND_SETTINGS,
+            R.drawable.ic_sound
         ),
         SettingsShortcut(
             R.id.quick_apps,
             "Installed Apps",
             "Open the installed applications list",
-            Settings.ACTION_APPLICATION_SETTINGS
+            Settings.ACTION_APPLICATION_SETTINGS,
+            R.drawable.ic_apps
         )
     ),
     launcher

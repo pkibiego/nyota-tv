@@ -2,7 +2,10 @@
     <color name="nyota_background">#101319</color>
     <color name="nyota_surface">#191F29</color>
     <color name="nyota_surface_elevated">#222B38</color>
+    <color name="nyota_surface_focused">#2A3443</color>
+    <color name="nyota_outline">#2B3340</color>
     <color name="nyota_accent">#F5C65B</color>
+    <color name="nyota_on_accent">#101319</color>
     <color name="nyota_text_primary">#F5F6F8</color>
     <color name="nyota_text_secondary">#AAB2C0</color>
     <color name="nyota_text_muted">#8D98A8</color>
@@ -10,4 +13,6 @@
     <color name="nyota_warning">#E8A84C</color>
     <color name="nyota_error">#E56B6F</color>
     <color name="nyota_icon_background">#101725</color>
+    <color name="nyota_scrim_start">#E6101319</color>
+    <color name="nyota_scrim_end">#CC101319</color>
 </resources>

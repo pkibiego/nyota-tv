@@ -5,17 +5,25 @@
     "background": "#101319",
     "surface": "#191F29",
     "surface_elevated": "#222B38",
+    "surface_focused": "#2A3443",
+    "outline": "#2B3340",
     "accent_gold": "#F5C65B",
+    "on_accent": "#101319",
     "text_primary": "#F5F6F8",
     "text_secondary": "#AAB2C0",
-    "text_muted": "#727D8D",
+    "text_muted": "#8D98A8",
     "success": "#55C995",
     "warning": "#E8A84C",
-    "error": "#E56B6F"
+    "error": "#E56B6F",
+    "scrim_start": "#E6101319",
+    "scrim_end": "#CC101319"
   },
   "usage": {
-    "accent_gold": "Brand mark and restrained emphasis; do not use for large text blocks.",
-    "background": "Primary dark canvas.",
+    "accent_gold": "Brand mark, focus ring, primary action and pairing code; never a background for large text blocks.",
+    "background": "Primary dark canvas and scrim base.",
+    "surface_*": "Cards, rows, tiles and secondary controls.",
+    "text_muted": "Captions on flat dark surfaces only; never directly on wallpaper.",
+    "scrim_*": "Wallpaper overlay gradient (top to bottom) so content never sits on bright wallpaper areas.",
     "success_warning_error": "Status only; always pair colour with a label or icon."
   }
 }

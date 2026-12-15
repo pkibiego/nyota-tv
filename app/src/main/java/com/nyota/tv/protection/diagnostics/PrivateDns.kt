@@ -18,13 +18,13 @@ object PrivateDns {
             MODE_HOSTNAME -> {
                 val name = specifier?.trim().orEmpty()
                 if (name.isEmpty()) {
-                    "Private DNS is set to a hostname, so lookups bypass Nyota's resolver."
+                    "Private DNS is set to a hostname, so some lookups may skip filtering."
                 } else {
-                    "Private DNS is set to $name, so lookups bypass Nyota's resolver."
+                    "Private DNS is set to $name, so some lookups may skip filtering."
                 }
             }
             MODE_OPPORTUNISTIC ->
-                "Private DNS is set to Automatic, which can bypass Nyota's resolver."
+                "Private DNS is set to Automatic, which can let some lookups skip filtering."
             else -> null
         }
 

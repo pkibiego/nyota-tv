@@ -17,9 +17,11 @@ import android.os.Looper
 import com.nyota.tv.MainActivity
 import com.nyota.tv.NyotaApplication
 import com.nyota.tv.R
+import com.nyota.tv.protection.ProtectionMode
 import com.nyota.tv.protection.ProtectionSnapshot
 import com.nyota.tv.protection.ProtectionState
 import com.nyota.tv.protection.api.ApiException
+import com.nyota.tv.protection.config.ProtectionModeStore
 import com.nyota.tv.protection.config.SecureConfigStore
 import java.util.concurrent.Executors
 
@@ -107,12 +109,20 @@ class ProtectionService : Service() {
     }
 
     private fun updateNotification(snapshot: ProtectionSnapshot) {
-        if (snapshot.tunnel == ProtectionState.NOT_CONFIGURED) return
-        val text = if (snapshot.tunnel == ProtectionState.CONNECTED) {
-            "${snapshot.tunnel.label} · DNS ${snapshot.dns.label}"
-        } else {
+        if (snapshot.mode == ProtectionMode.NYOTA_PRIVATE &&
+            snapshot.tunnel == ProtectionState.NOT_CONFIGURED
+        ) {
+            return
+        }
+        val text = when {
+            snapshot.mode == ProtectionMode.PUBLIC_ADGUARD &&
+                snapshot.tunnel == ProtectionState.CONNECTED -> "AdGuard DNS · Connected"
+            snapshot.mode == ProtectionMode.PUBLIC_ADGUARD ->
+                "DNS is not filtered — protection is off"
+            snapshot.tunnel == ProtectionState.CONNECTED ->
+                "${snapshot.tunnel.label} · DNS ${snapshot.dns.label}"
             // Be explicit: a down tunnel means lookups leave the TV unfiltered.
-            "Tunnel down — DNS is not filtered"
+            else -> "Tunnel down — DNS is not filtered"
         }
         getSystemService(NotificationManager::class.java).notify(
             NOTIFICATION_ID,
@@ -125,8 +135,14 @@ class ProtectionService : Service() {
         val networkCallback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 executor.execute {
-                    val stored = SecureConfigStore(this@ProtectionService).load()
-                    if (stored?.autoConnect == true) {
+                    val mode = manager.snapshot().mode
+                    val armed = when (mode) {
+                        ProtectionMode.PUBLIC_ADGUARD ->
+                            ProtectionModeStore(this@ProtectionService).publicAutoConnect()
+                        ProtectionMode.NYOTA_PRIVATE ->
+                            SecureConfigStore(this@ProtectionService).load()?.autoConnect == true
+                    }
+                    if (armed) {
                         Thread.sleep(2_000)
                         manager.connect()
                     }
@@ -140,27 +156,30 @@ class ProtectionService : Service() {
     private val heartbeat = object : Runnable {
         override fun run() {
             executor.execute {
-                val stored = SecureConfigStore(this@ProtectionService).load()
-                    ?: return@execute
-                val current = manager.snapshot()
-                runCatching {
-                    val version = manager.api.sendHeartbeat(
-                        stored.apiToken,
-                        current.tunnel.name,
-                        current.dns.name
-                    )
-                    manager.noteBackendSuccess()
-                    if (version != stored.config.configVersion) {
-                        manager.syncConfig()
-                    }
-                }.onFailure { error ->
-                    if (error is ApiException.Unauthorized) {
-                        manager.syncConfig()
-                    } else {
-                        manager.noteBackendFailure()
+                if (manager.snapshot().mode == ProtectionMode.NYOTA_PRIVATE) {
+                    val stored = SecureConfigStore(this@ProtectionService).load()
+                    if (stored != null) {
+                        val current = manager.snapshot()
+                        runCatching {
+                            val version = manager.api.sendHeartbeat(
+                                stored.apiToken,
+                                current.tunnel.name,
+                                current.dns.name
+                            )
+                            manager.noteBackendSuccess()
+                            if (version != stored.config.configVersion) {
+                                manager.syncConfig()
+                            }
+                        }.onFailure { error ->
+                            if (error is ApiException.Unauthorized) {
+                                manager.syncConfig()
+                            } else {
+                                manager.noteBackendFailure()
+                            }
+                        }
+                        manager.recheckDns()
                     }
                 }
-                manager.recheckDns()
             }
             handler.postDelayed(this, HEARTBEAT_INTERVAL_MS)
         }

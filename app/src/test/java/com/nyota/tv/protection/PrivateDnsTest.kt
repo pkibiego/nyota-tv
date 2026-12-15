@@ -10,7 +10,7 @@ class PrivateDnsTest {
     fun hostnameModeNamesTheResolverItBypassesTo() {
         val warning = PrivateDns.warning(PrivateDns.MODE_HOSTNAME, "dns.google")
         assertEquals(
-            "Private DNS is set to dns.google, so lookups bypass Nyota's resolver.",
+            "Private DNS is set to dns.google, so some lookups may skip filtering.",
             warning
         )
         assertEquals(
@@ -22,7 +22,7 @@ class PrivateDnsTest {
     @Test
     fun hostnameModeWithoutASpecifierStillWarns() {
         assertEquals(
-            "Private DNS is set to a hostname, so lookups bypass Nyota's resolver.",
+            "Private DNS is set to a hostname, so some lookups may skip filtering.",
             PrivateDns.warning(PrivateDns.MODE_HOSTNAME, null)
         )
     }
@@ -30,7 +30,7 @@ class PrivateDnsTest {
     @Test
     fun opportunisticModeWarnsAboutAutomatic() {
         assertEquals(
-            "Private DNS is set to Automatic, which can bypass Nyota's resolver.",
+            "Private DNS is set to Automatic, which can let some lookups skip filtering.",
             PrivateDns.warning(PrivateDns.MODE_OPPORTUNISTIC)
         )
     }
@@ -46,7 +46,7 @@ class PrivateDnsTest {
     @Test
     fun modeIsCaseAndWhitespaceInsensitive() {
         assertEquals(
-            "Private DNS is set to Automatic, which can bypass Nyota's resolver.",
+            "Private DNS is set to Automatic, which can let some lookups skip filtering.",
             PrivateDns.warning(" Opportunistic ")
         )
     }

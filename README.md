@@ -16,6 +16,22 @@ continuation brief.
 
 ## Current status
 
+## Design and brand
+
+Brand guidelines and the design system live in [`DESIGN.md`](DESIGN.md) (product truth in
+[`PRODUCT.md`](PRODUCT.md)). The Android Views design kit is
+`app/src/main/java/com/nyota/tv/ui/kit/`.
+
+## Protection modes
+
+Fresh installs default to **Public AdGuard DNS**: one tap turns on DNS filtering through
+AdGuard's public resolvers (`94.140.14.14` / `94.140.15.15`) using a built-in local
+DNS-only relay — no account or backend required. **Nyota private** keeps the existing
+WireGuard DNS-only path to a Nyota Control server chosen in *Protection → More actions*;
+paired TVs migrate to private mode automatically. Both modes hide the Home protection card
+once DNS has been verified active and show a private-DNS bypass warning when relevant.
+
+
 **Version 0.3.3** (`versionCode` 6), device-verified on a **Mi TV Stick
 (Android 9 / API 28)** and a **Mi Box S 4K (Android 12 / API 31)**. 19
 instrumented tests plus the JVM suite are green on the Android 12 box.

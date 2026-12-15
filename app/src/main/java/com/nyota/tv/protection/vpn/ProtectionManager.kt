@@ -4,12 +4,15 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import com.nyota.tv.BuildConfig
+import com.nyota.tv.protection.ProtectionMode
+import com.nyota.tv.protection.ProtectionModeResolver
 import com.nyota.tv.protection.ProtectionSnapshot
 import com.nyota.tv.protection.ProtectionState
 import com.nyota.tv.protection.api.ApiException
 import com.nyota.tv.protection.api.NyotaApi
 import com.nyota.tv.protection.api.NyotaControlClient
 import com.nyota.tv.protection.config.DeviceIdentityStore
+import com.nyota.tv.protection.config.ProtectionModeStore
 import com.nyota.tv.protection.config.SecureConfigStore
 import com.nyota.tv.protection.model.ConfigValidator
 import com.nyota.tv.protection.model.PairingSnapshot
@@ -35,6 +38,7 @@ class ProtectionManager(context: Context) {
     private val appContext = context.applicationContext
     private val store = SecureConfigStore(appContext)
     private val identity = DeviceIdentityStore()
+    private val modeStore = ProtectionModeStore(appContext)
     val api: NyotaApi = NyotaControlClient(BuildConfig.NYOTA_API_BASE_URL)
     private val backend: Backend by lazy { GoBackend(appContext) }
     private val tunnel = NyotaTunnel { refreshState() }
@@ -56,23 +60,33 @@ class ProtectionManager(context: Context) {
 
     init {
         val stored = store.load()
-        when {
-            stored != null -> snapshot = ProtectionSnapshot(
+        val initialMode = ProtectionModeResolver.initialMode(
+            modeStore.savedMode(),
+            stored != null
+        )
+        if (modeStore.savedMode() != initialMode.name) modeStore.saveMode(initialMode)
+        snapshot = when {
+            initialMode == ProtectionMode.PUBLIC_ADGUARD ->
+                publicSnapshot(ProtectionState.DISCONNECTED, ProtectionState.DISCONNECTED)
+            stored != null -> ProtectionSnapshot(
                 tunnel = ProtectionState.DISCONNECTED,
                 backend = ProtectionState.NOT_CONFIGURED,
                 configVersion = stored.config.configVersion,
                 policy = stored.config.policy,
                 assignedAddress = stored.config.address,
-                endpoint = stored.config.endpoint
+                endpoint = stored.config.endpoint,
+                mode = ProtectionMode.NYOTA_PRIVATE
             )
             // A transient read failure keeps the stored identity; say so instead of
             // pretending the TV was never set up.
-            store.lastLoadError != null -> snapshot = ProtectionSnapshot(
+            store.lastLoadError != null -> ProtectionSnapshot(
                 tunnel = ProtectionState.ERROR,
-                detail = "Stored protection could not be read; it has been kept and will be " +
-                    "retried (" + (store.lastLoadError?.javaClass?.simpleName ?: "error") + ")"
+                detail = "Saved protection couldn't be opened. It has been kept and will be retried.",
+                mode = ProtectionMode.NYOTA_PRIVATE
             )
+            else -> ProtectionSnapshot(mode = ProtectionMode.NYOTA_PRIVATE)
         }
+        PublicDnsVpnService.listener = { status -> applyPublicStatus(status) }
     }
 
     val coordinator = PairingCoordinator(
@@ -80,24 +94,31 @@ class ProtectionManager(context: Context) {
         store = store,
         identity = identity,
         onPairing = { pairing ->
-            synchronized(stateLock) { pairingSnapshot = pairing }
-            publish(snapshot())
+            if (snapshot.mode == ProtectionMode.NYOTA_PRIVATE) {
+                synchronized(stateLock) { pairingSnapshot = pairing }
+                publish(snapshot())
+            }
         },
         onEnrolled = {
-            publish(
-                ProtectionSnapshot(
-                    tunnel = ProtectionState.DISCONNECTED,
-                    backend = ProtectionState.CONNECTED
+            if (snapshot.mode == ProtectionMode.NYOTA_PRIVATE) {
+                publish(
+                    ProtectionSnapshot(
+                        tunnel = ProtectionState.DISCONNECTED,
+                        backend = ProtectionState.CONNECTED,
+                        mode = ProtectionMode.NYOTA_PRIVATE
+                    )
                 )
-            )
+            }
         },
         onError = { detail ->
-            publish(
-                snapshot.copy(
-                    tunnel = ProtectionState.ERROR,
-                    detail = detail
+            if (snapshot.mode == ProtectionMode.NYOTA_PRIVATE) {
+                publish(
+                    snapshot.copy(
+                        tunnel = ProtectionState.ERROR,
+                        detail = detail
+                    )
                 )
-            )
+            }
         }
     )
 
@@ -118,19 +139,46 @@ class ProtectionManager(context: Context) {
         }
     }
 
-    fun pair(displayName: String) = coordinator.start(
-        displayName,
-        BuildConfig.VERSION_NAME,
-        android.os.Build.VERSION.RELEASE ?: "unknown"
-    )
+    fun pair(displayName: String) {
+        if (snapshot.mode != ProtectionMode.NYOTA_PRIVATE) return
+        coordinator.start(
+            displayName,
+            BuildConfig.VERSION_NAME,
+            android.os.Build.VERSION.RELEASE ?: "unknown"
+        )
+    }
 
-    fun resumePairing() = coordinator.resume()
+    fun resumePairing() {
+        if (snapshot.mode != ProtectionMode.NYOTA_PRIVATE) return
+        coordinator.resume()
+    }
 
     fun cancelPairing() = coordinator.cancel()
 
     fun connect() = connect(force = false)
 
     private fun connect(force: Boolean) {
+        if (snapshot.mode == ProtectionMode.PUBLIC_ADGUARD) {
+            if (!force && (snapshot.tunnel == ProtectionState.CONNECTING ||
+                    snapshot.tunnel == ProtectionState.CONNECTED)
+            ) {
+                return
+            }
+            modeStore.savePublicAutoConnect(true)
+            publish(
+                publicSnapshot(
+                    ProtectionState.CONNECTING,
+                    ProtectionState.DISCONNECTED,
+                    verifiedAt = snapshot.lastDnsVerifiedMillis
+                )
+            )
+            PublicDnsVpnService.start(appContext)
+            return
+        }
+        connectPrivate(force)
+    }
+
+    private fun connectPrivate(force: Boolean) {
         if (snapshot.tunnel == ProtectionState.REVOKED) return
         if (!force && (snapshot.tunnel == ProtectionState.CONNECTING ||
                 snapshot.tunnel == ProtectionState.CONNECTED)
@@ -180,6 +228,16 @@ class ProtectionManager(context: Context) {
     }
 
     fun disconnect() {
+        if (snapshot.mode == ProtectionMode.PUBLIC_ADGUARD) {
+            modeStore.savePublicAutoConnect(false)
+            PublicDnsVpnService.stop(appContext)
+            publish(publicSnapshot(ProtectionState.DISCONNECTED, ProtectionState.DISCONNECTED))
+            return
+        }
+        disconnectPrivate()
+    }
+
+    private fun disconnectPrivate() {
         val operation = generation.incrementAndGet()
         store.load()?.let { store.save(it.copy(autoConnect = false)) }
         publish(snapshot.copy(tunnel = ProtectionState.DISCONNECTING, detail = null))
@@ -198,6 +256,8 @@ class ProtectionManager(context: Context) {
     fun reset(onComplete: (() -> Unit)? = null) {
         val operation = generation.incrementAndGet()
         coordinator.cancel()
+        PublicDnsVpnService.stop(appContext)
+        modeStore.savePublicAutoConnect(false)
         publish(snapshot.copy(tunnel = ProtectionState.DISCONNECTING, detail = null))
         executor.execute {
             runCatching { backend.setState(tunnel, Tunnel.State.DOWN, null) }
@@ -205,17 +265,56 @@ class ProtectionManager(context: Context) {
             store.clear()
             store.clearPending()
             identity.clear()
-            pairingSnapshot = PairingSnapshot()
-            publish(ProtectionSnapshot())
+            modeStore.saveMode(ProtectionMode.PUBLIC_ADGUARD)
+            synchronized(stateLock) { pairingSnapshot = PairingSnapshot() }
+            publish(publicSnapshot(ProtectionState.DISCONNECTED, ProtectionState.DISCONNECTED))
             onComplete?.let { handler.post(it) }
         }
     }
 
     fun rePair(displayName: String) {
+        if (snapshot.mode != ProtectionMode.NYOTA_PRIVATE) return
         reset { pair(displayName) }
     }
 
+    fun switchToPublic() {
+        coordinator.cancel()
+        modeStore.saveMode(ProtectionMode.PUBLIC_ADGUARD)
+        modeStore.savePublicAutoConnect(false)
+        store.load()?.let { store.save(it.copy(autoConnect = false)) }
+        synchronized(stateLock) { pairingSnapshot = PairingSnapshot() }
+        publish(publicSnapshot(ProtectionState.DISCONNECTED, ProtectionState.DISCONNECTED))
+        executor.execute {
+            runCatching { backend.setState(tunnel, Tunnel.State.DOWN, null) }
+        }
+    }
+
+    fun switchToPrivate() {
+        PublicDnsVpnService.stop(appContext)
+        modeStore.savePublicAutoConnect(false)
+        modeStore.saveMode(ProtectionMode.NYOTA_PRIVATE)
+        val stored = store.load()
+        if (stored != null) {
+            publish(
+                ProtectionSnapshot(
+                    tunnel = ProtectionState.DISCONNECTED,
+                    backend = ProtectionState.NOT_CONFIGURED,
+                    configVersion = stored.config.configVersion,
+                    policy = stored.config.policy,
+                    assignedAddress = stored.config.address,
+                    endpoint = stored.config.endpoint,
+                    mode = ProtectionMode.NYOTA_PRIVATE
+                )
+            )
+        } else {
+            publish(ProtectionSnapshot(mode = ProtectionMode.NYOTA_PRIVATE))
+        }
+    }
+
+    fun hasPrivateConfig(): Boolean = store.load() != null
+
     fun syncConfig() {
+        if (snapshot.mode != ProtectionMode.NYOTA_PRIVATE) return
         val stored = store.load() ?: return
         val operation = generation.get()
         executor.execute {
@@ -226,7 +325,7 @@ class ProtectionManager(context: Context) {
                         val problem = ConfigValidator.validate(fresh)
                         if (problem == null) {
                             store.save(stored.copy(config = fresh))
-                            connect(force = true)
+                            connectPrivate(force = true)
                         }
                     }
                     publish(
@@ -345,7 +444,34 @@ class ProtectionManager(context: Context) {
         publish(snapshot.copy(backend = ProtectionState.ERROR, detail = "Backend unavailable"))
     }
 
+    private fun applyPublicStatus(status: PublicRelayStatus) {
+        if (snapshot.mode != ProtectionMode.PUBLIC_ADGUARD) return
+        publish(
+            publicSnapshot(
+                tunnel = status.tunnel,
+                dns = status.dns,
+                detail = status.detail,
+                verifiedAt = status.lastDnsVerifiedMillis ?: snapshot.lastDnsVerifiedMillis
+            )
+        )
+    }
+
+    private fun publicSnapshot(
+        tunnel: ProtectionState,
+        dns: ProtectionState,
+        detail: String? = null,
+        verifiedAt: Long? = null
+    ): ProtectionSnapshot = ProtectionSnapshot(
+        tunnel = tunnel,
+        dns = dns,
+        backend = ProtectionState.NOT_CONFIGURED,
+        detail = detail,
+        lastDnsVerifiedMillis = verifiedAt,
+        mode = ProtectionMode.PUBLIC_ADGUARD
+    )
+
     private fun refreshState() {
+        if (snapshot.mode != ProtectionMode.NYOTA_PRIVATE) return
         val stored = store.load()
         if (stored == null) {
             publish(ProtectionSnapshot())
@@ -368,13 +494,14 @@ class ProtectionManager(context: Context) {
     }
 
     private fun publish(next: ProtectionSnapshot) {
-        // Copying in `next` and attaching the pairing snapshot was a read-modify-write: two
-        // threads (executor, service, main) could interleave and publish a snapshot with a
-        // pairing state that belonged to a different update.
         val published = synchronized(stateLock) {
             next.copy(
                 lastUpdatedMillis = System.currentTimeMillis(),
-                pairing = pairingSnapshot
+                pairing = if (next.mode == ProtectionMode.PUBLIC_ADGUARD) {
+                    PairingSnapshot()
+                } else {
+                    pairingSnapshot
+                }
             ).also { snapshot = it }
         }
         handler.post { listeners.forEach { it(published) } }

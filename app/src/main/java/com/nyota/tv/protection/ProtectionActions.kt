@@ -10,4 +10,6 @@ interface ProtectionActions {
     fun reset()
     fun rePair()
     fun backHome()
+    fun usePublicDns()
+    fun usePrivateProtection()
 }

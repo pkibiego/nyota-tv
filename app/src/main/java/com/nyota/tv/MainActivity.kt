@@ -25,7 +25,9 @@ import com.nyota.tv.system.ConnectivityMonitor
 import com.nyota.tv.system.SettingsLauncher
 import com.nyota.tv.ui.LauncherSectionView
 import com.nyota.tv.ui.Section
+import com.nyota.tv.ui.SectionStack
 import com.nyota.tv.ui.StatusBarView
+import com.nyota.tv.ui.kit.NyotaBackdrop
 import com.nyota.tv.ui.screens.AllAppsScreenView
 import com.nyota.tv.ui.screens.HomeScreenView
 import com.nyota.tv.ui.screens.ProtectionScreenView
@@ -50,6 +52,7 @@ class MainActivity : android.app.Activity() {
 
     private val sections = mutableMapOf<Section, LauncherSectionView>()
     private val lastFocused = mutableMapOf<Section, View?>()
+    private val sectionStack = SectionStack<Section>().apply { reset(Section.HOME) }
     private var currentSection = Section.HOME
     private var apps: List<AppInfo> = emptyList()
     private var homeScreen: HomeScreenView? = null
@@ -109,7 +112,8 @@ class MainActivity : android.app.Activity() {
      * they opened (e.g. the pairing screen).
      */
     fun handleHomeIntent() {
-        showSection(Section.HOME, focus = true)
+        sectionStack.reset(Section.HOME)
+        showSection(Section.HOME, focus = true, record = false)
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -135,7 +139,10 @@ class MainActivity : android.app.Activity() {
 
     override fun onBackPressed() {
         when {
-            currentSection != Section.HOME -> showSection(Section.HOME, focus = true)
+            currentSection != Section.HOME -> {
+                val previous = sectionStack.back()
+                showSection(previous ?: Section.HOME, focus = true, record = false)
+            }
             !statusBar.hasFocusWithin() -> statusBar.focusFirst()
             else -> Unit
         }
@@ -144,12 +151,11 @@ class MainActivity : android.app.Activity() {
     private fun buildShell() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.nyota_wallpaper)
         }
 
         statusBar = StatusBarView(this)
         statusBar.onOpenAllApps = { showSection(Section.ALL_APPS, focus = true) }
-        statusBar.onOpenSettings = { showSection(Section.SETTINGS, focus = true) }
+        statusBar.onOpenSettings = { openSettings() }
         root.addView(statusBar, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             dp(56)
@@ -164,13 +170,25 @@ class MainActivity : android.app.Activity() {
             0,
             1f
         ))
-        setContentView(root)
+        val backdrop = NyotaBackdrop(this)
+        backdrop.setContent(root)
+        setContentView(backdrop)
     }
 
-    private fun showSection(section: Section, focus: Boolean) {
+    private fun openSettings() {
+        if (currentSection == Section.QUICK_SETTINGS || currentSection == Section.SYSTEM_SETTINGS) {
+            sectionStack.back()
+            showSection(Section.SETTINGS, focus = true, record = false)
+        } else {
+            showSection(Section.SETTINGS, focus = true)
+        }
+    }
+
+    private fun showSection(section: Section, focus: Boolean, record: Boolean = true) {
         if (section != currentSection) {
             lastFocused[currentSection] = contentHost.findFocus()
         }
+        if (record) sectionStack.open(section)
         currentSection = section
 
         val sectionView = sections.getOrPut(section) { createSection(section) }
@@ -243,6 +261,16 @@ class MainActivity : android.app.Activity() {
         }
 
         override fun backHome() = showSection(Section.HOME, focus = true)
+
+        override fun usePublicDns() {
+            protectionManager.switchToPublic()
+            connect()
+        }
+
+        override fun usePrivateProtection() {
+            protectionManager.switchToPrivate()
+            if (protectionManager.hasPrivateConfig()) connect()
+        }
     }
 
     private fun createSection(section: Section): LauncherSectionView = when (section) {
@@ -285,7 +313,9 @@ class MainActivity : android.app.Activity() {
         // scrolled past Favourites and Games. Re-apply it once the data is in.
         if (!homeFocusApplied && currentSection == Section.HOME) {
             homeFocusApplied = true
-            sections[Section.HOME]?.focusFirst()
+            val home = sections[Section.HOME]
+            home?.focusFirst()
+            home?.root?.post { home.focusFirst() }
         }
     }
 

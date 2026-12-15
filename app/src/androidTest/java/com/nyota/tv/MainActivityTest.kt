@@ -29,7 +29,7 @@ class MainActivityTest {
                 )
                 assertTrue(
                     activity.findViewById<TextView>(R.id.status_protection)
-                        .text.toString().contains("Not configured")
+                        .text.toString().contains("Off")
                 )
                 assertNotNull(
                     activity.findViewById<View>(R.id.home_recents_hint)
@@ -42,7 +42,7 @@ class MainActivityTest {
     fun homeIntentAlwaysReturnsToTheHomeSection() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val homeMarker = activity.findViewById<View>(R.id.home_view_all_apps)
+                val homeMarker = activity.findViewById<View>(R.id.home_protection_card)
                 activity.findViewById<View>(R.id.nav_all_apps).performClick()
                 assertTrue(activity.findViewById<View>(R.id.all_apps_grid).isShown)
                 assertFalse(homeMarker.isShown)

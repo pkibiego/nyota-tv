@@ -6,6 +6,7 @@ import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.nyota.tv.protection.ProtectionActions
+import com.nyota.tv.protection.ProtectionMode
 import com.nyota.tv.protection.ProtectionSnapshot
 import com.nyota.tv.protection.ProtectionState
 import com.nyota.tv.protection.model.PairingSnapshot
@@ -32,6 +33,8 @@ class ProtectionScreenTest {
             override fun reset() = Unit
             override fun rePair() = Unit
             override fun backHome() = Unit
+            override fun usePublicDns() = Unit
+            override fun usePrivateProtection() = Unit
         }
     )
 
@@ -92,13 +95,71 @@ class ProtectionScreenTest {
                 view.findViewById<TextView>(R.id.protection_dns_status).text.toString()
             )
             assertEquals(
-                "VPN connected — DNS filtering needs attention",
+                "DNS protection needs attention",
                 view.findViewById<TextView>(R.id.protection_outcome).text.toString()
             )
             assertEquals(
                 View.VISIBLE,
                 view.findViewById<View>(R.id.protection_retry).visibility
             )
+        }
+    }
+
+    @Test
+    fun publicOffStateShowsOneTapConnectAndNoReset() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view = screen()
+            view.bind(
+                ProtectionSnapshot(
+                    mode = ProtectionMode.PUBLIC_ADGUARD,
+                    tunnel = ProtectionState.DISCONNECTED,
+                    dns = ProtectionState.DISCONNECTED
+                )
+            )
+            assertEquals(
+                "DNS protection is off",
+                view.findViewById<TextView>(R.id.protection_outcome).text.toString()
+            )
+            assertEquals(
+                "Off",
+                view.findViewById<TextView>(R.id.protection_tunnel_status).text.toString()
+            )
+            assertEquals(
+                "Not verified",
+                view.findViewById<TextView>(R.id.protection_dns_status).text.toString()
+            )
+            assertEquals(
+                "Public AdGuard DNS",
+                view.findViewById<TextView>(R.id.protection_backend_status).text.toString()
+            )
+            val connect = view.findViewById<Button>(R.id.protection_connect)
+            assertEquals(View.VISIBLE, connect.visibility)
+            assertEquals("Turn on AdGuard DNS", connect.text.toString())
+            assertEquals(View.GONE, view.findViewById<View>(R.id.protection_reset).visibility)
+            assertEquals(
+                View.VISIBLE,
+                view.findViewById<View>(R.id.protection_use_private).visibility
+            )
+        }
+    }
+
+    @Test
+    fun waitingPairingShowsCountdown() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view = screen()
+            val expires = System.currentTimeMillis() + 9 * 60_000L + 40_000L
+            view.bind(
+                ProtectionSnapshot(
+                    pairing = PairingSnapshot(
+                        code = "K7M4-P9Q2",
+                        status = PairingStatus.WAITING_FOR_ADMIN,
+                        expiresAtMillis = expires
+                    )
+                )
+            )
+            val countdown = view.findViewById<TextView>(R.id.protection_pair_status).text.toString()
+            assertTrue(countdown.startsWith("Code expires in "))
+            assertEquals(View.VISIBLE, view.findViewById<View>(R.id.protection_cancel_pairing).visibility)
         }
     }
 }

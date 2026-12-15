@@ -27,6 +27,9 @@
     <item name="home_protection_card" type="id" />
     <item name="home_recents_hint" type="id" />
     <item name="home_view_all_apps" type="id" />
+    <item name="home_welcome_card" type="id" />
+    <item name="home_empty_browse" type="id" />
+    <item name="all_apps_hint" type="id" />
     <item name="all_apps_count" type="id" />
     <item name="filter_all" type="id" />
     <item name="filter_favourites" type="id" />
@@ -55,6 +58,9 @@
     <item name="protection_identity" type="id" />
     <item name="protection_private_dns" type="id" />
     <item name="protection_fail_open" type="id" />
+    <item name="protection_use_public" type="id" />
+    <item name="protection_use_private" type="id" />
+    <item name="protection_progress" type="id" />
     <item name="quick_wifi" type="id" />
     <item name="quick_bluetooth" type="id" />
     <item name="quick_display" type="id" />

@@ -1,7 +1,6 @@
 package com.nyota.tv.ui.screens
 
 import android.content.Context
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.InputType
@@ -11,7 +10,6 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -25,6 +23,9 @@ import com.nyota.tv.data.AppInfo
 import com.nyota.tv.ui.AppTileGrid
 import com.nyota.tv.ui.LauncherLayout
 import com.nyota.tv.ui.LauncherSectionView
+import com.nyota.tv.ui.kit.NyotaButton
+import com.nyota.tv.ui.kit.NyotaSegmentedButton
+import com.nyota.tv.ui.kit.NyotaTheme
 
 class AllAppsScreenView(
     context: Context,
@@ -57,19 +58,19 @@ class AllAppsScreenView(
 
     private val countView = TextView(context).apply {
         id = R.id.all_apps_count
-        textSize = 13f
-        setTextColor(context.getColor(R.color.nyota_text_muted))
+        NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, R.color.nyota_text_muted)
         gravity = Gravity.CENTER_VERTICAL
+        includeFontPadding = false
     }
     private val filterButtons = mapOf(
         AppFilter.ALL to filterButton("All", R.id.filter_all, AppFilter.ALL),
-        AppFilter.FAVOURITES to filterButton("Favourites", R.id.filter_favourites, AppFilter.FAVOURITES),
+        AppFilter.FAVOURITES to filterButton(
+            "Favourites", R.id.filter_favourites, AppFilter.FAVOURITES
+        ),
         AppFilter.OTHER to filterButton("Other", R.id.filter_other, AppFilter.OTHER)
     )
-    private val sortButton = Button(context).apply {
+    private val sortButton = NyotaSegmentedButton(context, AppSort.AZ.label).apply {
         id = R.id.sort_button
-        text = AppSort.AZ.label
-        isFocusable = true
         setOnClickListener {
             state = state.copy(sort = state.sort.toggled())
             render()
@@ -77,17 +78,18 @@ class AllAppsScreenView(
     }
     private val searchField = EditText(context).apply {
         id = R.id.search_field
-        hint = "Search apps"
+        hint = "Search apps — press OK to type"
         setSingleLine(true)
-        textSize = 14f
+        NyotaTheme.styleText(this, NyotaTheme.Type.BODY, R.color.nyota_text_primary)
+        setHintTextColor(NyotaTheme.color(context, R.color.nyota_text_muted))
         inputType = InputType.TYPE_CLASS_TEXT
         imeOptions = EditorInfo.IME_ACTION_SEARCH
-        setTextColor(context.getColor(R.color.nyota_text_primary))
-        setHintTextColor(context.getColor(R.color.nyota_text_muted))
         isFocusable = true
         isFocusableInTouchMode = true
+        setPadding(dp(14), 0, dp(14), 0)
         addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) =
+                Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
                 state = state.copy(query = s?.toString().orEmpty())
@@ -104,8 +106,10 @@ class AllAppsScreenView(
         // closing, so watch for that and drop the user straight into the grid.
         setOnEditorActionListener { _, actionId, event ->
             val pressedEnter = event?.action == KeyEvent.ACTION_UP &&
-                (event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
-            val action = actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE
+                (event.keyCode == KeyEvent.KEYCODE_ENTER ||
+                    event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
+            val action = actionId == EditorInfo.IME_ACTION_SEARCH ||
+                actionId == EditorInfo.IME_ACTION_DONE
             if (pressedEnter || action) {
                 hideKeyboard()
                 enterGrid()
@@ -129,11 +133,15 @@ class AllAppsScreenView(
             }
         }
     }
-    private val clearButton = Button(context).apply {
+    private val clearButton = NyotaButton(context, NyotaButton.Variant.GHOST, "Clear").apply {
         id = R.id.search_clear
-        text = "Clear"
-        isFocusable = true
         setOnClickListener { searchField.setText("") }
+    }
+    private val hintView = TextView(context).apply {
+        id = R.id.all_apps_hint
+        text = "Press MENU or hold OK on an app to add or remove it from Favourites."
+        NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, R.color.nyota_text_muted)
+        includeFontPadding = false
     }
     private val grid = AppTileGrid(context).apply { id = R.id.all_apps_grid }
     private val scroll = ScrollView(context).apply {
@@ -144,8 +152,7 @@ class AllAppsScreenView(
     private val emptyView = TextView(context).apply {
         id = R.id.all_apps_empty
         text = "No applications match"
-        textSize = 16f
-        setTextColor(context.getColor(R.color.nyota_text_secondary))
+        NyotaTheme.styleText(this, NyotaTheme.Type.BODY, R.color.nyota_text_secondary)
         gravity = Gravity.CENTER
         visibility = View.GONE
     }
@@ -175,13 +182,15 @@ class AllAppsScreenView(
             gravity = Gravity.CENTER_VERTICAL
         }
         header.addView(TextView(context).apply {
-            text = "All applications"
-            textSize = 24f
-            setTextColor(context.getColor(R.color.nyota_text_primary))
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }, LinearLayout.LayoutParams(0, dp(40), 1f))
+            text = "All apps"
+            NyotaTheme.styleText(this, NyotaTheme.Type.PAGE_TITLE, R.color.nyota_text_primary)
+            includeFontPadding = false
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(countView)
-        addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        addView(header, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
 
         val filterRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
@@ -190,17 +199,17 @@ class AllAppsScreenView(
         filterButtons.values.forEach { button ->
             filterRow.addView(button, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                dp(38)
+                dp(44)
             ).apply { rightMargin = dp(8) })
         }
         filterRow.addView(sortButton, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
-            dp(38)
+            dp(44)
         ))
         addView(filterRow, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            dp(42)
-        ).apply { topMargin = dp(8) })
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(10) })
 
         val searchRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
@@ -209,11 +218,16 @@ class AllAppsScreenView(
         searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(44), 1f))
         searchRow.addView(clearButton, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
-            dp(38)
+            dp(44)
         ).apply { leftMargin = dp(8) })
         addView(searchRow, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            dp(48)
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(10) })
+
+        addView(hintView, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(8) })
 
         val body = FrameLayout(context)
@@ -253,45 +267,36 @@ class AllAppsScreenView(
         emptyView.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
         scroll.visibility = if (visible.isEmpty()) View.GONE else View.VISIBLE
         sortButton.text = state.sort.label
-        clearButton.visibility = if (state.query.isEmpty()) View.GONE else View.VISIBLE
-        filterButtons.forEach { (filter, button) -> styleFilter(button, filter) }
+        sortButton.setSelected(true)
+        val hasQuery = state.query.isNotEmpty()
+        clearButton.visibility = if (hasQuery) View.VISIBLE else View.INVISIBLE
+        clearButton.isFocusable = hasQuery
+        filterButtons.forEach { (filter, button) -> button.setSelected(state.filter == filter) }
+        styleSearch()
     }
 
-    private fun filterButton(text: String, id: Int, filter: AppFilter): Button =
-        Button(context).apply {
+    private fun filterButton(text: String, id: Int, filter: AppFilter): NyotaSegmentedButton =
+        NyotaSegmentedButton(context, text).apply {
             this.id = id
-            this.text = text
-            isFocusable = true
             setOnClickListener {
                 state = state.copy(filter = filter)
                 render()
             }
-            setOnFocusChangeListener { _, _ -> styleFilter(this, filter) }
         }
-
-    private fun styleFilter(button: Button, filter: AppFilter) {
-        val active = state.filter == filter
-        button.background = GradientDrawable().apply {
-            cornerRadius = dp(10).toFloat()
-            setColor(
-                if (active) context.getColor(R.color.nyota_surface_elevated)
-                else android.graphics.Color.TRANSPARENT
-            )
-            if (button.isFocused) setStroke(dp(2), context.getColor(R.color.nyota_accent))
-        }
-        button.setTextColor(
-            context.getColor(if (active) R.color.nyota_accent else R.color.nyota_text_secondary)
-        )
-    }
 
     /** Focus ring + hint colour for the search field. */
     private fun styleSearch() {
         val focused = searchField.isFocused
         searchField.background = GradientDrawable().apply {
             cornerRadius = dp(10).toFloat()
-            setColor(context.getColor(R.color.nyota_surface))
-            if (focused) setStroke(dp(2), context.getColor(R.color.nyota_accent))
-            else setStroke(dp(1), context.getColor(R.color.nyota_surface_elevated))
+            setColor(NyotaTheme.color(context, R.color.nyota_surface))
+            setStroke(
+                dp(if (focused) 2 else 1),
+                NyotaTheme.color(
+                    context,
+                    if (focused) R.color.nyota_accent else R.color.nyota_outline
+                )
+            )
         }
     }
 
@@ -328,6 +333,5 @@ class AllAppsScreenView(
         return showing
     }
 
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int = NyotaTheme.dp(context, value)
 }

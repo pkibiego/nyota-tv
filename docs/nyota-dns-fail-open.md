@@ -29,3 +29,21 @@ someone else may be watching.
 If we ever offer it, the shape would be: an explicit "block traffic if protection drops"
 toggle in the Protection section, off by default, with the trade-off stated on the toggle
 ("apps will have no internet while the tunnel is down"). Not implemented.
+
+
+## Public AdGuard DNS mode
+
+Fresh installs default to Public AdGuard DNS (`94.140.14.14` / `94.140.15.15`) through a
+local DNS-only VpnService relay. The same honesty rules apply:
+
+- Protection screen rows are **DNS relay**, **AdGuard DNS** and **Mode** ("Public AdGuard
+  DNS"). DNS is only shown as verified after a probe through the protected upstream path
+  succeeds within the freshness window; relayed queries also refresh the verification time.
+- If the relay stops or verification fails, the outcome card moves to *"DNS protection
+  needs attention"* (warning/error tone) rather than green.
+- The failure states that can leak lookups (error, conflict, permission required,
+  reconnecting) show *"DNS is not being filtered: while protection is off, lookups go to
+  your ISP."*
+- Notifications read `AdGuard DNS · Connected` or `DNS is not filtered — protection is off`.
+- Private DNS / app-level encrypted DNS can still bypass the relay; the same warning and
+  status-chip suffix apply in both modes.

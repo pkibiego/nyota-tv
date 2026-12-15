@@ -19,6 +19,26 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Pairing codes expire after 10 minutes. If the TV shows `delivered` without a token, pair again.
 
+## Public AdGuard DNS (default)
+
+Fresh installs start in public mode; no pairing or backend is required.
+
+1. Open Nyota TV → Protection → **Turn on AdGuard DNS** and accept the Android VPN request.
+2. The screen should show **AdGuard DNS protection is active**, rows **DNS relay Connected**,
+   **AdGuard DNS Verified**, **Mode Public AdGuard DNS**.
+3. Verify only the two AdGuard routes use the tunnel:
+
+```bash
+adb shell ip route show table all | grep 94.140   # only /32 routes via tun0
+adb shell ping -c 1 example.com                   # resolves through the relay
+adb shell ping -c 1 doubleclick.net               # AdGuard default blocks to 127.0.0.1
+```
+
+Ordinary traffic must not use `tun0`. For automated emulator runs, `adb shell appops set
+com.nyota.tv ACTIVATE_VPN allow` skips the system consent dialog; a real TV shows it once.
+Switch under **Protection → More actions → Use Nyota private** (and back with **Use Public
+AdGuard DNS**); switching preserves an existing private pairing.
+
 ## Verify DNS-only routing
 
 The client config must contain exactly one `/32` route equal to the DNS resolver. The app refuses broader routes.

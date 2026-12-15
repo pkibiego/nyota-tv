@@ -1,11 +1,8 @@
 package com.nyota.tv.ui.screens
 
 import android.content.Context
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -13,9 +10,16 @@ import com.nyota.tv.R
 import com.nyota.tv.data.AppInfo
 import com.nyota.tv.protection.ProtectionSnapshot
 import com.nyota.tv.protection.ProtectionSummaryPolicy
+import com.nyota.tv.protection.ProtectionTone
 import com.nyota.tv.ui.AppTileGrid
 import com.nyota.tv.ui.LauncherLayout
 import com.nyota.tv.ui.LauncherSectionView
+import com.nyota.tv.ui.kit.NyotaButton
+import com.nyota.tv.ui.kit.NyotaSectionHeader
+import com.nyota.tv.ui.kit.NyotaStatusChip
+import com.nyota.tv.ui.kit.NyotaTheme
+import com.nyota.tv.ui.kit.NyotaTone
+import com.nyota.tv.ui.kit.nyotaCard
 
 class HomeScreenView(
     context: Context,
@@ -26,53 +30,79 @@ class HomeScreenView(
 ) : ScrollView(context), LauncherSectionView {
 
     private val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
+    private val welcomeCard = nyotaCard(context, R.id.home_welcome_card).apply {
+        addView(NyotaSectionHeader(context, "Welcome to Nyota TV"))
+        addView(TextView(context).apply {
+            text = "Open All apps to see everything on this TV. Press MENU or hold OK on an app " +
+                "to add it to Favourites."
+            NyotaTheme.styleText(this, NyotaTheme.Type.SECONDARY, R.color.nyota_text_secondary)
+            setPadding(0, dp(6), 0, dp(12))
+        })
+        addView(NyotaButton(context, NyotaButton.Variant.PRIMARY, "Browse all apps").apply {
+            id = R.id.home_empty_browse
+            setOnClickListener { onOpenAllApps() }
+        })
+    }
+
+    private val favouritesHeading = NyotaSectionHeader(context, "Favourites")
     private val favouritesHint = TextView(context).apply {
         id = R.id.home_favourites_hint
-        text = "Your favourite apps will appear here. Focus an app and press MENU to add it."
-        textSize = 13f
-        setTextColor(context.getColor(R.color.nyota_text_muted))
+        text = "Your favourite apps will appear here. Press MENU or hold OK on an app to add it."
+        NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, R.color.nyota_text_muted)
         setPadding(dp(4), dp(8), dp(4), dp(8))
     }
     private val favouritesGrid = AppTileGrid(context).apply { id = R.id.home_favourites_grid }
-    private val protectionStatus = TextView(context).apply {
+
+    private val protectionStatus = NyotaStatusChip(context).apply {
         id = R.id.home_protection_status
-        textSize = 15f
-        setTextColor(context.getColor(R.color.nyota_text_secondary))
     }
     private val protectionSummary = TextView(context).apply {
-        textSize = 13f
-        setTextColor(context.getColor(R.color.nyota_text_muted))
+        NyotaTheme.styleText(this, NyotaTheme.Type.SECONDARY, R.color.nyota_text_secondary)
     }
-    private val protectionButton = Button(context).apply {
+    private val protectionButton = NyotaButton(
+        context,
+        NyotaButton.Variant.SECONDARY,
+        "View protection"
+    ).apply {
         id = R.id.home_protection_button
-        text = "View protection"
-        isFocusable = true
         setOnClickListener { onOpenProtection() }
     }
-    private val gamesHeading = heading("Games")
-    private val gamesGrid = AppTileGrid(context).apply { id = R.id.home_games_grid }
-    private val protectionCard = LinearLayout(context).apply {
-        id = R.id.home_protection_card
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(18), dp(14), dp(18), dp(14))
-        background = GradientDrawable().apply {
-            cornerRadius = dp(14).toFloat()
-            setColor(context.getColor(R.color.nyota_surface))
-            setStroke(dp(1), context.getColor(R.color.nyota_surface_elevated))
-        }
+    private val protectionCard = nyotaCard(context, R.id.home_protection_card).apply {
+        addView(protectionStatus)
+        addView(
+            protectionSummary,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(6) }
+        )
+        addView(
+            protectionButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) }
+        )
     }
+
+    private val gamesHeading = NyotaSectionHeader(context, "Games")
+    private val gamesGrid = AppTileGrid(context).apply { id = R.id.home_games_grid }
+
+    private val recentsHeading = NyotaSectionHeader(context, "Recently opened")
     private val recentsGrid = AppTileGrid(context).apply { id = R.id.home_apps_grid }
     private val recentsHint = TextView(context).apply {
         id = R.id.home_recents_hint
         text = "Apps you open will appear here."
-        textSize = 13f
-        setTextColor(context.getColor(R.color.nyota_text_muted))
+        NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, R.color.nyota_text_muted)
         setPadding(dp(4), dp(8), dp(4), dp(8))
     }
-    private val viewAllButton = Button(context).apply {
+    private val viewAllButton = NyotaButton(
+        context,
+        NyotaButton.Variant.SECONDARY,
+        "Browse all apps"
+    ).apply {
         id = R.id.home_view_all_apps
-        text = "Browse all apps"
-        isFocusable = true
         setOnClickListener { onOpenAllApps() }
     }
 
@@ -103,32 +133,34 @@ class HomeScreenView(
 
     override fun focusFirst() {
         when {
-            favouritesGrid.childCount > 0 -> favouritesGrid.getChildAt(0).requestFocus()
-            gamesGrid.childCount > 0 -> gamesGrid.getChildAt(0).requestFocus()
-            recentsGrid.childCount > 0 -> recentsGrid.getChildAt(0).requestFocus()
+            favouritesGrid.isShown && favouritesGrid.childCount > 0 ->
+                favouritesGrid.getChildAt(0).requestFocus()
+            gamesGrid.isShown && gamesGrid.childCount > 0 ->
+                gamesGrid.getChildAt(0).requestFocus()
+            recentsGrid.isShown && recentsGrid.childCount > 0 ->
+                recentsGrid.getChildAt(0).requestFocus()
+            welcomeCard.isShown ->
+                welcomeCard.findViewById<View>(R.id.home_empty_browse).requestFocus()
             protectionButton.isShown -> protectionButton.requestFocus()
             else -> viewAllButton.requestFocus()
         }
     }
 
     private fun build() {
-        content.addView(heading("Favourites"), matchHeight(dp(30), top = dp(4)))
+        content.addView(welcomeCard, matchWrap(top = dp(4)))
+        content.addView(favouritesHeading, matchWrap(top = dp(8)))
         content.addView(favouritesHint, matchWrap())
         content.addView(favouritesGrid, matchWrap())
 
-        content.addView(gamesHeading, matchHeight(dp(30), top = dp(16)))
+        content.addView(gamesHeading, matchWrap(top = dp(16)))
         content.addView(gamesGrid, matchWrap())
 
-        protectionCard.addView(heading("Protection"))
-        protectionCard.addView(protectionStatus, matchWrap(top = dp(6)))
-        protectionCard.addView(protectionSummary, matchWrap(top = dp(4)))
-        protectionCard.addView(protectionButton, wrapWrap(top = dp(10)))
         content.addView(protectionCard, matchWrap(top = dp(16)))
 
-        content.addView(heading("Recently opened"), matchHeight(dp(30), top = dp(16)))
+        content.addView(recentsHeading, matchWrap(top = dp(16)))
         content.addView(recentsHint, matchWrap())
         content.addView(recentsGrid, matchWrap())
-        content.addView(viewAllButton, wrapWrap(top = dp(8)))
+        content.addView(viewAllButton, wrapWrap(top = dp(10)))
     }
 
     private fun render(snapshot: ProtectionSnapshot) {
@@ -142,9 +174,12 @@ class HomeScreenView(
 
         val favouriteApps = apps.filter { it.packageName in favourites }
         val hasFavourites = favouriteApps.isNotEmpty()
-        favouritesHint.visibility = if (hasFavourites) View.GONE else View.VISIBLE
+        favouritesHeading.visibility = if (hasFavourites) View.VISIBLE else View.GONE
+        favouritesHint.visibility = View.GONE
         favouritesGrid.visibility = if (hasFavourites) View.VISIBLE else View.GONE
-        favouritesGrid.bind(favouriteApps, favourites, columns, tileWidth, onLaunch, onToggleFavourite)
+        favouritesGrid.bind(
+            favouriteApps, favourites, columns, tileWidth, onLaunch, onToggleFavourite
+        )
 
         val games = apps.filter { it.isGame }
         val hasGames = games.isNotEmpty()
@@ -157,26 +192,30 @@ class HomeScreenView(
             .mapNotNull { byPackage[it] }
             .filter { it.packageName !in favourites }
             .take(columns * 2)
-        recentsHint.visibility = if (recentApps.isEmpty()) View.VISIBLE else View.GONE
-        recentsGrid.visibility = if (recentApps.isEmpty()) View.GONE else View.VISIBLE
+        val hasRecents = recentApps.isNotEmpty()
+        recentsHeading.visibility = if (hasRecents) View.VISIBLE else View.GONE
+        recentsHint.visibility = View.GONE
+        recentsGrid.visibility = if (hasRecents) View.VISIBLE else View.GONE
         recentsGrid.bind(recentApps, favourites, columns, tileWidth, onLaunch, onToggleFavourite)
 
+        val showWelcome = !hasFavourites && !hasRecents
+        welcomeCard.visibility = if (showWelcome) View.VISIBLE else View.GONE
+        viewAllButton.visibility = if (showWelcome) View.GONE else View.VISIBLE
+
         val summary = ProtectionSummaryPolicy.summarize(snapshot)
-        protectionStatus.text = "● ${summary.title}"
+        val tone = when (summary.tone) {
+            ProtectionTone.SUCCESS -> NyotaTone.SUCCESS
+            ProtectionTone.WARNING -> NyotaTone.WARNING
+            ProtectionTone.ERROR -> NyotaTone.ERROR
+            ProtectionTone.NEUTRAL -> NyotaTone.NEUTRAL
+        }
+        protectionStatus.set(summary.title, tone)
         protectionSummary.text = summary.detail
         // Once DNS filtering is genuinely up there is nothing to fix, so the card stops
-        // taking a third of the home screen. The top-bar chip still shows the state.
+        // taking space on the home screen. The top-bar chip still shows the state.
         protectionCard.visibility =
             if (ProtectionSummaryPolicy.isDnsFilteringActive(snapshot)) View.GONE
             else View.VISIBLE
-    }
-
-    private fun heading(text: String): TextView = TextView(context).apply {
-        this.text = text
-        textSize = 19f
-        setTextColor(context.getColor(R.color.nyota_text_primary))
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        gravity = Gravity.CENTER_VERTICAL
     }
 
     private fun matchWrap(top: Int = 0) = LinearLayout.LayoutParams(
@@ -184,16 +223,10 @@ class HomeScreenView(
         LinearLayout.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = top }
 
-    private fun matchHeight(height: Int, top: Int = 0) = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT,
-        height
-    ).apply { topMargin = top }
-
     private fun wrapWrap(top: Int = 0) = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.WRAP_CONTENT,
         LinearLayout.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = top }
 
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int = NyotaTheme.dp(context, value)
 }

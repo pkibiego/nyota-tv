@@ -13,11 +13,14 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.nyota.tv.R
 import com.nyota.tv.data.AppInfo
+import com.nyota.tv.ui.kit.NyotaTheme
 
 class AppTileView(context: Context) : LinearLayout(context) {
     private val iconView = ImageView(context)
     private val labelView = TextView(context)
     private val favoriteView = TextView(context)
+    private var label: String = ""
+    private var isFavourite: Boolean = false
 
     init {
         orientation = VERTICAL
@@ -32,7 +35,7 @@ class AppTileView(context: Context) : LinearLayout(context) {
         iconView.apply {
             layoutParams = LayoutParams(dp(70), dp(70))
             scaleType = ImageView.ScaleType.FIT_CENTER
-            setBackgroundColor(Color.rgb(14, 19, 27))
+            setBackgroundColor(NyotaTheme.color(context, R.color.nyota_icon_background))
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
                     outline.setRoundRect(0, 0, view.width, view.height, dp(14).toFloat())
@@ -43,8 +46,7 @@ class AppTileView(context: Context) : LinearLayout(context) {
         addView(iconView)
 
         labelView.apply {
-            setTextColor(Color.WHITE)
-            textSize = 14f
+            NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, R.color.nyota_text_primary)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             gravity = Gravity.CENTER
             maxLines = 2
@@ -58,9 +60,7 @@ class AppTileView(context: Context) : LinearLayout(context) {
         labelRow.addView(labelView, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
 
         favoriteView.apply {
-            text = "★"
             textSize = 14f
-            setTextColor(context.getColor(R.color.nyota_accent))
             gravity = Gravity.CENTER
             visibility = View.GONE
         }
@@ -75,32 +75,60 @@ class AppTileView(context: Context) : LinearLayout(context) {
             scaleX = if (hasFocus) 1.045f else 1f
             scaleY = if (hasFocus) 1.045f else 1f
             elevation = if (hasFocus) dp(8).toFloat() else 0f
+            updateFavouriteIndicator(hasFocus)
         }
     }
 
     fun bind(app: AppInfo, favorite: Boolean) {
+        label = app.label
+        isFavourite = favorite
         iconView.setImageDrawable(app.icon)
         labelView.text = app.label
-        favoriteView.visibility = if (favorite) View.VISIBLE else View.GONE
-        contentDescription = if (favorite) "${app.label}, favourite" else app.label
+        updateFavouriteIndicator(isFocused)
+        contentDescription = contentDescriptionFor()
         tag = app.packageName
     }
 
-    private fun tileBackground(focused: Boolean): GradientDrawable {
-        return GradientDrawable().apply {
-            cornerRadius = dp(12).toFloat()
-            setColor(
-                if (focused) Color.rgb(42, 52, 67)
-                else Color.rgb(25, 31, 41)
-            )
-            if (focused) {
-                setStroke(dp(2), context.getColor(R.color.nyota_accent))
-            } else {
-                setStroke(dp(1), Color.rgb(43, 51, 64))
+    private fun updateFavouriteIndicator(focused: Boolean) {
+        when {
+            isFavourite -> {
+                favoriteView.text = "★"
+                favoriteView.setTextColor(NyotaTheme.color(context, R.color.nyota_accent))
+                favoriteView.visibility = View.VISIBLE
             }
+            focused -> {
+                favoriteView.text = "☆"
+                favoriteView.setTextColor(NyotaTheme.color(context, R.color.nyota_text_muted))
+                favoriteView.visibility = View.VISIBLE
+            }
+            else -> favoriteView.visibility = View.GONE
         }
+        if (label.isNotEmpty()) contentDescription = contentDescriptionFor()
     }
 
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
+    private fun contentDescriptionFor(): String = if (isFavourite) {
+        "$label, favourite. Press MENU or hold OK to remove from favourites."
+    } else {
+        "$label. Press MENU or hold OK to add to favourites."
+    }
+
+    private fun tileBackground(focused: Boolean): GradientDrawable =
+        GradientDrawable().apply {
+            cornerRadius = dp(12).toFloat()
+            setColor(
+                NyotaTheme.color(
+                    context,
+                    if (focused) R.color.nyota_surface_focused else R.color.nyota_surface
+                )
+            )
+            setStroke(
+                dp(if (focused) 2 else 1),
+                NyotaTheme.color(
+                    context,
+                    if (focused) R.color.nyota_accent else R.color.nyota_outline
+                )
+            )
+        }
+
+    private fun dp(value: Int): Int = NyotaTheme.dp(context, value)
 }
