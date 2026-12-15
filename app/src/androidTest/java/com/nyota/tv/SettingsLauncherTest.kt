@@ -57,6 +57,8 @@ class SettingsLauncherTest {
                 activity.findViewById<View>(R.id.nav_settings).performClick()
                 activity.findViewById<View>(R.id.settings_hub_system_settings).performClick()
                 listOf(
+                    R.id.system_main_settings,
+                    R.id.system_developer_options,
                     R.id.system_date,
                     R.id.system_accessibility,
                     R.id.system_about

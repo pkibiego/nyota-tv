@@ -13,6 +13,20 @@ class SystemSettingsScreenView(
     "System settings",
     listOf(
         SettingsShortcut(
+            R.id.system_main_settings,
+            "TV settings",
+            "Open the TV's main settings menu, including Developer options",
+            Settings.ACTION_SETTINGS,
+            R.drawable.ic_settings_gear
+        ),
+        SettingsShortcut(
+            R.id.system_developer_options,
+            "Developer options",
+            "Open developer options",
+            Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
+            R.drawable.ic_developer
+        ),
+        SettingsShortcut(
             R.id.system_date,
             "Date & Time",
             "Open date, time and time-zone settings",

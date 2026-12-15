@@ -32,19 +32,19 @@ paired TVs migrate to private mode automatically. Both modes hide the Home prote
 once DNS has been verified active and show a private-DNS bypass warning when relevant.
 
 
-**Version 0.3.3** (`versionCode` 6), device-verified on a **Mi TV Stick
-(Android 9 / API 28)** and a **Mi Box S 4K (Android 12 / API 31)**. 19
-instrumented tests plus the JVM suite are green on the Android 12 box.
+**Version 0.3.6** (`versionCode` 9), device-verified on a **Mi TV Stick
+(Android 9 / API 28)** and a **Mi Box S 4K (Android 12 / API 31)**. 22
+instrumented tests plus the JVM suite are green.
 
 ### Navigation
 
 There is no left rail. Everything hangs off the top bar, which carries the
 brand, the live status chips (network, clock, protection) and two entries:
 
-- **Other apps** — opens the app list.
-- **Gear** — opens the **Settings** hub: *Protection*, *Quick Settings*
-  (*Wi-Fi, Bluetooth, Display, Sound, Installed apps*) and *System Settings*
-  (*Network & Internet, Date & Time, Accessibility, About*).
+- **All apps** — opens the app list.
+- **Settings** — opens the **Settings** hub: *Protection*, *TV shortcuts*
+  (*Wi-Fi, Bluetooth, Display, Sound, Installed apps*) and *System settings*
+  (*TV settings*, *Developer options*, *Date & Time*, *Accessibility*, *About*).
 
 Content uses the full screen width; grid columns and tile widths are derived
 from it in `ui/LauncherLayout.kt`.

@@ -67,6 +67,8 @@
     <item name="quick_sound" type="id" />
     <item name="quick_apps" type="id" />
     <item name="system_network" type="id" />
+    <item name="system_main_settings" type="id" />
+    <item name="system_developer_options" type="id" />
     <item name="system_date" type="id" />
     <item name="system_accessibility" type="id" />
     <item name="system_about" type="id" />
