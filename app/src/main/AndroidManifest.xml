@@ -54,6 +54,15 @@
                 android:value="vpn" />
         </service>
 
+        <service
+            android:name=".protection.vpn.PublicDnsVpnService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".protection.vpn.BootReceiver"
             android:enabled="true"

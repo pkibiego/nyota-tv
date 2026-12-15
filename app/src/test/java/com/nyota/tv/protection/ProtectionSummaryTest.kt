@@ -16,14 +16,16 @@ class ProtectionSummaryTest {
         backend: ProtectionState = ProtectionState.NOT_CONFIGURED,
         dnsAt: Long? = null,
         backendAt: Long? = null,
-        pairing: PairingSnapshot = PairingSnapshot()
+        pairing: PairingSnapshot = PairingSnapshot(),
+        mode: ProtectionMode = ProtectionMode.NYOTA_PRIVATE
     ) = ProtectionSnapshot(
         tunnel = tunnel,
         dns = dns,
         backend = backend,
         lastDnsVerifiedMillis = dnsAt,
         lastBackendSuccessMillis = backendAt,
-        pairing = pairing
+        pairing = pairing,
+        mode = mode
     )
 
     @Test
@@ -49,7 +51,7 @@ class ProtectionSummaryTest {
             now
         )
         assertEquals(ProtectionTone.WARNING, summary.tone)
-        assertEquals("VPN connected — DNS filtering needs attention", summary.title)
+        assertEquals("DNS protection needs attention", summary.title)
     }
 
     @Test
@@ -158,5 +160,107 @@ class ProtectionSummaryTest {
     fun revokedDoesNotOfferConnect() {
         val summary = ProtectionSummaryPolicy.summarize(snapshot(ProtectionState.REVOKED), now)
         assertEquals(ProtectionAction.RE_PAIR, summary.action)
+    }
+
+    @Test
+    fun publicOffStateOffersConnectWithNoAccount() {
+        val summary = ProtectionSummaryPolicy.summarize(
+            snapshot(
+                ProtectionState.DISCONNECTED,
+                ProtectionState.DISCONNECTED,
+                mode = ProtectionMode.PUBLIC_ADGUARD
+            ),
+            now
+        )
+        assertEquals("DNS protection is off", summary.title)
+        assertEquals(ProtectionAction.CONNECT, summary.action)
+        assertEquals(ProtectionTone.NEUTRAL, summary.tone)
+        assertTrue(summary.detail.contains("No account needed"))
+    }
+
+    @Test
+    fun publicConnectedAndVerifiedIsActive() {
+        val summary = ProtectionSummaryPolicy.summarize(
+            snapshot(
+                ProtectionState.CONNECTED,
+                ProtectionState.CONNECTED,
+                dnsAt = now - 1_000,
+                mode = ProtectionMode.PUBLIC_ADGUARD
+            ),
+            now
+        )
+        assertEquals("AdGuard DNS protection is active", summary.title)
+        assertEquals(ProtectionAction.NONE, summary.action)
+        assertEquals(ProtectionTone.SUCCESS, summary.tone)
+    }
+
+    @Test
+    fun publicStaleDnsIsNotGreen() {
+        val summary = ProtectionSummaryPolicy.summarize(
+            snapshot(
+                ProtectionState.CONNECTED,
+                ProtectionState.CONNECTED,
+                dnsAt = now - ProtectionSummaryPolicy.DNS_FRESH_MILLIS - 1,
+                mode = ProtectionMode.PUBLIC_ADGUARD
+            ),
+            now
+        )
+        assertEquals("DNS protection needs attention", summary.title)
+        assertEquals(ProtectionAction.RETRY, summary.action)
+        assertEquals(ProtectionTone.WARNING, summary.tone)
+    }
+
+    @Test
+    fun publicConflictAndErrorOfferRetry() {
+        val conflict = ProtectionSummaryPolicy.summarize(
+            snapshot(
+                ProtectionState.VPN_CONFLICT,
+                mode = ProtectionMode.PUBLIC_ADGUARD
+            ),
+            now
+        )
+        assertEquals(ProtectionAction.RETRY, conflict.action)
+        assertEquals(ProtectionTone.WARNING, conflict.tone)
+
+        val error = ProtectionSummaryPolicy.summarize(
+            snapshot(
+                ProtectionState.ERROR,
+                mode = ProtectionMode.PUBLIC_ADGUARD
+            ).copy(detail = "Relay stopped"),
+            now
+        )
+        assertEquals("Relay stopped", error.detail)
+        assertEquals(ProtectionAction.RETRY, error.action)
+        assertEquals(ProtectionTone.ERROR, error.tone)
+    }
+
+    @Test
+    fun publicModeIgnoresPrivatePairingState() {
+        val summary = ProtectionSummaryPolicy.summarize(
+            snapshot(
+                ProtectionState.DISCONNECTED,
+                ProtectionState.DISCONNECTED,
+                pairing = PairingSnapshot(status = PairingStatus.DENIED),
+                mode = ProtectionMode.PUBLIC_ADGUARD
+            ),
+            now
+        )
+        assertEquals("DNS protection is off", summary.title)
+        assertEquals(ProtectionAction.CONNECT, summary.action)
+    }
+
+    @Test
+    fun publicModeIsDnsActiveUsesSameFreshnessRule() {
+        assertTrue(
+            ProtectionSummaryPolicy.isDnsFilteringActive(
+                snapshot(
+                    ProtectionState.CONNECTED,
+                    ProtectionState.CONNECTED,
+                    dnsAt = now - 1_000,
+                    mode = ProtectionMode.PUBLIC_ADGUARD
+                ),
+                now
+            )
+        )
     }
 }

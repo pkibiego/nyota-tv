@@ -4,6 +4,40 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Public AdGuard DNS mode** (default for fresh installs): one-tap DNS filtering through
+  AdGuard's public resolvers (`94.140.14.14` / `94.140.15.15`) with a built-in local
+  DNS-only VpnService relay. No account, no backend; only the two AdGuard `/32` routes use
+  the VPN. Existing paired TVs migrate to **Nyota private** mode automatically, and the
+  Protection screen can switch modes under *More actions*.
+- Brand guidelines (`DESIGN.md`, `PRODUCT.md`) and a reusable Android Views design kit
+  (`app/src/main/java/com/nyota/tv/ui/kit/`): tokens, `NyotaButton`, segmented controls,
+  cards/rows/status chips, wallpaper backdrop with scrim, TV confirmation dialog and the
+  progress star.
+- Section back stack: BACK returns one level to the parent/origin (TV shortcuts → Settings,
+  Protection → where it was opened), while HOME always returns Home.
+- Pairing code expiry countdown on the Protection screen.
+
+### Changed
+
+- All screens migrated to the design kit: unified sentence-case buttons/segmented filters,
+  10-foot type scale, dark wallpaper scrim, labelled Settings button, leading icons on
+  settings rows, compact empty Home with a single welcome card, status tone dots, and plain
+  language copy (no backend jargon or exception class names).
+- Renamed "Other apps" → **All apps**, "Quick Settings" → **TV shortcuts**, "Protection
+  Centre" → **Protection**; removed the duplicate Network item from System settings.
+- Private DNS warning/copy is mode-neutral and uses plain language.
+- Reset protection now asks for confirmation before clearing pairing, keys and tunnel.
+
+### Fixed
+
+- Wallpaper star no longer overlaps the All apps count; content sits on a dark scrim.
+- Destructive Reset no longer runs without confirmation.
+- Search hint explains "press OK to type"; the Clear button keeps its layout slot.
+- Favourite discoverability: All apps shows a MENU hint and focused non-favourite tiles
+  show a subtle ☆ affordance.
+
 ### Changed
 
 - A TV enrols under its hardware model (`MIBOX4`, `MiTV-AESP0`) instead of the hardcoded

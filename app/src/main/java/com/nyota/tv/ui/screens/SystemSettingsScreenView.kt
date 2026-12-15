@@ -10,31 +10,28 @@ class SystemSettingsScreenView(
     launcher: SettingsLauncher
 ) : SettingsShortcutScreenView(
     context,
-    "System Settings",
+    "System settings",
     listOf(
-        SettingsShortcut(
-            R.id.system_network,
-            "Network & Internet",
-            "Open network, Wi-Fi and internet settings",
-            Settings.ACTION_WIRELESS_SETTINGS
-        ),
         SettingsShortcut(
             R.id.system_date,
             "Date & Time",
             "Open date, time and time-zone settings",
-            Settings.ACTION_DATE_SETTINGS
+            Settings.ACTION_DATE_SETTINGS,
+            R.drawable.ic_calendar
         ),
         SettingsShortcut(
             R.id.system_accessibility,
             "Accessibility",
             "Open accessibility options",
-            Settings.ACTION_ACCESSIBILITY_SETTINGS
+            Settings.ACTION_ACCESSIBILITY_SETTINGS,
+            R.drawable.ic_accessibility
         ),
         SettingsShortcut(
             R.id.system_about,
             "About",
             "Open device information and build details",
-            Settings.ACTION_DEVICE_INFO_SETTINGS
+            Settings.ACTION_DEVICE_INFO_SETTINGS,
+            R.drawable.ic_info
         )
     ),
     launcher

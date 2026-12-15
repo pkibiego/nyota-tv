@@ -66,7 +66,7 @@ class PairingCoordinator(
                 poll(pending)
             }.onFailure {
                 running.set(false)
-                onError("Could not request a pairing code")
+                onError("Couldn't reach the protection server. Check the TV's internet connection and try again.")
             }
         }
     }

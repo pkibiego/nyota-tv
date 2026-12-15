@@ -53,19 +53,24 @@ class ShellNavigationTest {
 
                 activity.findViewById<View>(R.id.nav_settings).performClick()
                 activity.findViewById<View>(R.id.settings_hub_system_settings).performClick()
-                assertNotNull(activity.findViewById<View>(R.id.system_network))
+                assertNotNull(activity.findViewById<View>(R.id.system_date))
 
                 activity.findViewById<View>(R.id.nav_settings).performClick()
                 activity.findViewById<View>(R.id.settings_hub_protection).performClick()
                 assertNotNull(activity.findViewById<View>(R.id.protection_tunnel_status))
 
                 val chip = activity.findViewById<TextView>(R.id.status_protection)
-                assertTrue(chip.text.toString().contains("Not configured"))
+                assertTrue(chip.text.toString().contains("Off"))
 
                 activity.onBackPressed()
-                assertNotNull(
-                    "Back from a non-Home section must attach Home",
-                    activity.findViewById<View>(R.id.home_apps_grid)
+                assertTrue(
+                    "Back from Protection must return to the Settings hub",
+                    activity.findViewById<View>(R.id.settings_hub_protection).isShown
+                )
+                activity.onBackPressed()
+                assertTrue(
+                    "Back from Settings returns to the section it was opened from",
+                    activity.findViewById<View>(R.id.all_apps_grid).isShown
                 )
             }
         }

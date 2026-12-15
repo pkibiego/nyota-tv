@@ -1,6 +1,6 @@
 # Nyota TV visual assets
 
-This directory and the Android resources contain the initial Nyota TV asset pack.
+This directory and the Android resources contain the Nyota TV asset pack. Authoritative brand rules and component guidance live in `DESIGN.md`; `design-assets/brand/palette.json` mirrors `app/src/main/res/values/colors.xml`.
 
 ## Included assets
 
@@ -18,10 +18,10 @@ This directory and the Android resources contain the initial Nyota TV asset pack
 
 ## Design rules
 
-- Base canvas: `#101319`; surfaces: `#191F29` and `#222B38`.
+- Base canvas: `#101319`; surfaces: `#191F29`, `#222B38`, focused `#2A3443`; outline `#2B3340`.
 - Gold `#F5C65B` is a restrained brand accent, not a general status colour.
 - Use green, amber and red for success, warning and error respectively, always with a text label or accessible content description.
-- Keep the wallpaper subdued. Add a dark scrim behind content if future UI elements overlap bright parts of the image.
+- Keep the wallpaper subdued: `NyotaBackdrop` always places the `nyota_scrim` gradient over the wallpaper so no text or control sits on bright parts of the image. Use the `ui/kit` components (tokens, buttons, cards, rows, status chips, dialog) instead of raw platform widgets.
 - Use actual installed application icons for app tiles; do not replace them with generated generic app icons.
 - Do not use the star animation as a permanent decorative loop. It is intended for a brief, meaningful state such as `CONNECTING`; stop it when the view is hidden or the state changes.
 - Respect Android animator duration scale / reduced-motion preferences. If animation is disabled, show the static star.

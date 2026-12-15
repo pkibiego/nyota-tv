@@ -23,7 +23,7 @@ class HomeScreenTest {
                 assertNotNull(activity.findViewById<View>(R.id.home_protection_button))
 
                 val status = activity.findViewById<TextView>(R.id.home_protection_status)
-                assertTrue(status.text.toString().contains("not been set up"))
+                assertTrue(status.text.toString().contains("DNS protection is off"))
                 assertNotNull(activity.findViewById<View>(R.id.home_recents_hint))
                 // Nothing is connected on a test TV, so the card must stay visible.
                 assertTrue(

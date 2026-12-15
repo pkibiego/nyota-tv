@@ -15,5 +15,6 @@ data class ProtectionSnapshot(
     val lastHandshakeMillis: Long? = null,
     val lastDnsVerifiedMillis: Long? = null,
     val lastBackendSuccessMillis: Long? = null,
-    val pairing: PairingSnapshot = PairingSnapshot()
+    val pairing: PairingSnapshot = PairingSnapshot(),
+    val mode: ProtectionMode = ProtectionMode.NYOTA_PRIVATE
 )
