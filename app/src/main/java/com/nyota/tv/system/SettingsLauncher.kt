@@ -37,8 +37,12 @@ class SettingsLauncher(private val context: Context) {
         return context.packageManager.queryIntentActivities(intent, 0)
             .firstOrNull { info ->
                 val flags = info.activityInfo.applicationInfo.flags
-                flags and ApplicationInfo.FLAG_SYSTEM != 0 ||
+                val isSystem = flags and ApplicationInfo.FLAG_SYSTEM != 0 ||
                     flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0
+                isSystem && SettingsDestinations.isUsableSystemDestination(
+                    info.activityInfo.packageName,
+                    info.activityInfo.name
+                )
             }
     }
 
@@ -55,4 +59,19 @@ class SettingsLauncher(private val context: Context) {
         } catch (_: Exception) {
             Result.FAILED
         }
+}
+
+
+/**
+ * Some TVs resolve settings actions to placeholder stubs or the generic chooser activity.
+ * Treat those as unavailable so [SettingsLauncher.open] falls back to the main TV settings
+ * menu instead of opening a dead screen.
+ */
+object SettingsDestinations {
+    fun isUsableSystemDestination(packageName: String, activityName: String): Boolean {
+        if (packageName.contains("frameworkpackagestubs")) return false
+        if (activityName.contains("SettingsStub")) return false
+        if (activityName.contains("ResolverActivity")) return false
+        return true
+    }
 }

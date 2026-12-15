@@ -32,6 +32,13 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- **System settings now reaches the TV's main settings menu and Developer options**: added
+  *TV settings* (`android.settings.SETTINGS`) and *Developer options*
+  (`android.settings.APPLICATION_DEVELOPMENT_SETTINGS`) shortcuts. Settings actions that
+  resolve only to placeholder stubs (`com.google.android.tv.frameworkpackagestubs`) or the
+  generic chooser (`ResolverActivity`) now fall back to the main TV settings menu instead of
+  opening a dead screen.
+
 - Wallpaper star no longer overlaps the All apps count; content sits on a dark scrim.
 - Destructive Reset no longer runs without confirmation.
 - Search hint explains "press OK to type"; the Clear button keeps its layout slot.
