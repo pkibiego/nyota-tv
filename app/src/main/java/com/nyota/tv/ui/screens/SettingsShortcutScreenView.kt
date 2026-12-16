@@ -54,7 +54,7 @@ open class SettingsShortcutScreenView(
         }, matchWrap())
 
         content.addView(TextView(context).apply {
-            text = "These open the TV's built-in Android settings."
+            text = context.getString(R.string.settings_shortcuts_subtitle)
             NyotaTheme.styleText(this, NyotaTheme.Type.SECONDARY, R.color.nyota_text_secondary)
             setPadding(0, dp(6), 0, 0)
         }, matchWrap())
@@ -72,7 +72,7 @@ open class SettingsShortcutScreenView(
                     if (result != SettingsLauncher.Result.DIRECT) {
                         Toast.makeText(
                             context,
-                            "This TV doesn't open that settings screen directly",
+                            context.getString(R.string.settings_shortcut_unavailable),
                             Toast.LENGTH_SHORT
                         ).show()
                     }

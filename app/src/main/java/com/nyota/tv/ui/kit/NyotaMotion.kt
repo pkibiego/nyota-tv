@@ -16,7 +16,7 @@ class NyotaProgressStar(context: Context) : ImageView(context) {
     init {
         layoutParams = ViewGroup.LayoutParams(NyotaTheme.dp(context, 40), NyotaTheme.dp(context, 40))
         scaleType = ImageView.ScaleType.FIT_CENTER
-        contentDescription = "Loading"
+        contentDescription = context.getString(R.string.loading)
         visibility = GONE
         setImageResource(R.drawable.nyota_star_mark)
     }

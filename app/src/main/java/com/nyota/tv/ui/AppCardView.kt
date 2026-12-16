@@ -182,9 +182,9 @@ class AppCardView(context: Context) : LinearLayout(context) {
         }
         badge.visibility = if (favourite) VISIBLE else GONE
         contentDescription = if (favourite) {
-            "${app.label}, favourite. Press MENU or hold OK to remove from favourites."
+            context.getString(R.string.app_favourite_description, app.label)
         } else {
-            "${app.label}. Press MENU or hold OK to add to favourites."
+            context.getString(R.string.app_not_favourite_description, app.label)
         }
     }
 

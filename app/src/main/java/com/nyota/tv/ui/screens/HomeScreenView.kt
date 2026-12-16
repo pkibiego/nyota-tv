@@ -51,14 +51,17 @@ class HomeScreenView(
     private var hintSeen: Boolean = false
 
     private val welcomeCard = nyotaCard(context, R.id.home_welcome_card).apply {
-        addView(NyotaSectionHeader(context, "Welcome to Nyota TV"))
+        addView(NyotaSectionHeader(context, context.getString(R.string.home_welcome_title)))
         addView(TextView(context).apply {
-            text = "Open All apps to see everything on this TV. Press MENU or hold OK on an app " +
-                "to add it to Favourites."
+            text = context.getString(R.string.home_welcome_body)
             NyotaTheme.styleText(this, NyotaTheme.Type.SECONDARY, R.color.nyota_text_secondary)
             setPadding(0, dp(6), 0, dp(12))
         })
-        addView(NyotaButton(context, NyotaButton.Variant.PRIMARY, "Browse all apps").apply {
+        addView(NyotaButton(
+            context,
+            NyotaButton.Variant.PRIMARY,
+            context.getString(R.string.home_browse_all_apps)
+        ).apply {
             id = R.id.home_empty_browse
             setOnClickListener { onOpenAllApps() }
         })
@@ -72,7 +75,7 @@ class HomeScreenView(
     private val favouritesScroll = rowScroll(favouritesRow)
     private val favouritesHint = TextView(context).apply {
         id = R.id.home_favourites_hint
-        text = "Your favourite apps will appear here. Press MENU or hold OK on an app to add it."
+        text = context.getString(R.string.home_favourites_hint)
         NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, R.color.nyota_text_muted)
         visibility = View.GONE
     }
@@ -100,7 +103,7 @@ class HomeScreenView(
     private val protectionButton = NyotaButton(
         context,
         NyotaButton.Variant.SECONDARY,
-        "View protection"
+        context.getString(R.string.home_view_protection)
     ).apply {
         id = R.id.home_protection_button
         setOnClickListener { onOpenProtection() }
@@ -141,7 +144,7 @@ class HomeScreenView(
     private val recentsScroll = rowScroll(recentsRow)
     private val recentsHint = TextView(context).apply {
         id = R.id.home_recents_hint
-        text = "Apps you open will appear here."
+        text = context.getString(R.string.home_recents_hint)
         NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, R.color.nyota_text_muted)
         visibility = View.GONE
     }
@@ -149,7 +152,7 @@ class HomeScreenView(
     private val viewAllButton = NyotaButton(
         context,
         NyotaButton.Variant.SECONDARY,
-        "Browse all apps"
+        context.getString(R.string.home_browse_all_apps)
     ).apply {
         id = R.id.home_view_all_apps
         setOnClickListener { onOpenAllApps() }

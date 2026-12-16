@@ -40,11 +40,19 @@ class StatusBarView(context: Context) : LinearLayout(context) {
     private val networkView = TextView(context)
     private val clockView = TextView(context)
     private val protectionView = NyotaStatusChip(context)
-    private val appsButton = NyotaButton(context, NyotaButton.Variant.SECONDARY, "All apps").apply {
+    private val appsButton = NyotaButton(
+        context,
+        NyotaButton.Variant.SECONDARY,
+        context.getString(R.string.all_apps)
+    ).apply {
         id = R.id.nav_all_apps
         setPadding(dp(14), 0, dp(16), 0)
     }
-    private val settingsButton = NyotaButton(context, NyotaButton.Variant.SECONDARY, "Settings")
+    private val settingsButton = NyotaButton(
+        context,
+        NyotaButton.Variant.SECONDARY,
+        context.getString(R.string.settings_title)
+    )
         .apply {
             id = R.id.nav_settings
             setPadding(dp(14), 0, dp(16), 0)
@@ -94,7 +102,7 @@ class StatusBarView(context: Context) : LinearLayout(context) {
         )
         brand.addView(
             TextView(context).apply {
-                text = "NYOTA"
+                text = context.getString(R.string.brand_wordmark)
                 NyotaTheme.styleText(this, NyotaTheme.Type.WORDMARK, R.color.nyota_accent)
                 includeFontPadding = false
             },
@@ -130,7 +138,7 @@ class StatusBarView(context: Context) : LinearLayout(context) {
 
         protectionView.id = R.id.status_protection
         protectionView.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        protectionView.set("Off", NyotaTone.NEUTRAL)
+        protectionView.set(context.getString(R.string.status_off), NyotaTone.NEUTRAL)
         row.addView(protectionView, LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)).apply {
             leftMargin = dp(20)
         })
@@ -140,14 +148,14 @@ class StatusBarView(context: Context) : LinearLayout(context) {
         }
         appsButton.setCompoundDrawablesWithIntrinsicBounds(appsIcon, null, null, null)
         appsButton.compoundDrawablePadding = dp(8)
-        appsButton.contentDescription = "All apps"
+        appsButton.contentDescription = context.getString(R.string.all_apps)
 
         val gear = context.getDrawable(R.drawable.ic_settings_gear)?.mutate()?.apply {
             setTint(NyotaTheme.color(context, R.color.nyota_text_primary))
         }
         settingsButton.setCompoundDrawablesWithIntrinsicBounds(gear, null, null, null)
         settingsButton.compoundDrawablePadding = dp(8)
-        settingsButton.contentDescription = "Settings"
+        settingsButton.contentDescription = context.getString(R.string.settings_title)
 
         appsButton.setOnClickListener { onOpenAllApps() }
         row.addView(appsButton, navParams())
@@ -184,15 +192,17 @@ class StatusBarView(context: Context) : LinearLayout(context) {
                     if (summary.tone == ProtectionTone.WARNING ||
                         summary.tone == ProtectionTone.ERROR
                     ) {
-                        "Needs attention"
+                        context.getString(R.string.status_needs_attention)
                     } else {
-                        "Connected"
+                        context.getString(R.string.status_connected)
                     }
-                ProtectionState.CONNECTING, ProtectionState.RECONNECTING -> "Connecting"
+                ProtectionState.CONNECTING, ProtectionState.RECONNECTING ->
+                    context.getString(R.string.status_connecting)
                 ProtectionState.PERMISSION_REQUIRED,
                 ProtectionState.ERROR,
-                ProtectionState.VPN_CONFLICT -> "Needs attention"
-                else -> "Off"
+                ProtectionState.VPN_CONFLICT ->
+                    context.getString(R.string.status_needs_attention)
+                else -> context.getString(R.string.status_off)
             }
             base + privateDns.orEmpty()
         } else {

@@ -72,9 +72,9 @@ class ProtectionScreenView(
         ).apply { topMargin = NyotaTheme.dp(context, 6) })
     }
 
-    private val tunnelLabel = statusLabel("VPN tunnel")
-    private val dnsLabel = statusLabel("DNS filtering")
-    private val backendLabel = statusLabel("Protection server")
+    private val tunnelLabel = statusLabel(context.getString(R.string.protection_label_vpn_tunnel))
+    private val dnsLabel = statusLabel(context.getString(R.string.protection_label_dns_filtering))
+    private val backendLabel = statusLabel(context.getString(R.string.protection_label_protection_server))
     private val tunnelStatus = statusValue(R.id.protection_tunnel_status)
     private val dnsStatus = statusValue(R.id.protection_dns_status)
     private val backendStatus = statusValue(R.id.protection_backend_status)
@@ -102,34 +102,58 @@ class ProtectionScreenView(
         id = R.id.protection_pair_status
         NyotaTheme.styleText(this, NyotaTheme.Type.SECONDARY, R.color.nyota_text_secondary)
     }
-    private val pairButton = NyotaButton(context, NyotaButton.Variant.PRIMARY, "Pair this TV").apply {
+    private val pairButton = NyotaButton(
+        context,
+        NyotaButton.Variant.PRIMARY,
+        context.getString(R.string.protection_pair_button)
+    ).apply {
         id = R.id.protection_setup_button
         setOnClickListener { actions.pair() }
     }
-    private val cancelPair = NyotaButton(context, NyotaButton.Variant.GHOST, "Cancel").apply {
+    private val cancelPair = NyotaButton(
+        context,
+        NyotaButton.Variant.GHOST,
+        context.getString(R.string.cancel)
+    ).apply {
         id = R.id.protection_cancel_pairing
         setOnClickListener { actions.cancelPairing() }
     }
-    private val allowVpn = NyotaButton(context, NyotaButton.Variant.PRIMARY, "Allow VPN").apply {
+    private val allowVpn = NyotaButton(
+        context,
+        NyotaButton.Variant.PRIMARY,
+        context.getString(R.string.protection_allow_vpn)
+    ).apply {
         id = R.id.protection_allow_vpn
         setOnClickListener { actions.allowVpn() }
     }
-    private val connect = NyotaButton(context, NyotaButton.Variant.PRIMARY, "Connect").apply {
+    private val connect = NyotaButton(
+        context,
+        NyotaButton.Variant.PRIMARY,
+        context.getString(R.string.protection_connect)
+    ).apply {
         id = R.id.protection_connect
         setOnClickListener { actions.connect() }
     }
-    private val disconnect = NyotaButton(context, NyotaButton.Variant.SECONDARY, "Disconnect").apply {
+    private val disconnect = NyotaButton(
+        context,
+        NyotaButton.Variant.SECONDARY,
+        context.getString(R.string.protection_disconnect)
+    ).apply {
         id = R.id.protection_disconnect
         setOnClickListener { actions.disconnect() }
     }
-    private val retry = NyotaButton(context, NyotaButton.Variant.PRIMARY, "Retry").apply {
+    private val retry = NyotaButton(
+        context,
+        NyotaButton.Variant.PRIMARY,
+        context.getString(R.string.protection_retry)
+    ).apply {
         id = R.id.protection_retry
         setOnClickListener { actions.retry() }
     }
     private val reset = NyotaButton(
         context,
         NyotaButton.Variant.DESTRUCTIVE,
-        "Reset protection"
+        context.getString(R.string.protection_reset)
     ).apply {
         id = R.id.protection_reset
         setOnClickListener {
@@ -139,23 +163,26 @@ class ProtectionScreenView(
             } else {
                 NyotaDialog.confirm(
                     activity,
-                    title = "Reset protection?",
-                    message = "This removes this TV's pairing, keys and protection tunnel. " +
-                        "You'll need to pair it again.",
-                    confirmLabel = "Reset protection",
+                    title = context.getString(R.string.protection_reset_title),
+                    message = context.getString(R.string.protection_reset_message),
+                    confirmLabel = context.getString(R.string.protection_reset),
                     destructive = true
                 ) { actions.reset() }
             }
         }
     }
-    private val back = NyotaButton(context, NyotaButton.Variant.GHOST, "Back to Home").apply {
+    private val back = NyotaButton(
+        context,
+        NyotaButton.Variant.GHOST,
+        context.getString(R.string.protection_back_home)
+    ).apply {
         id = R.id.protection_back_home
         setOnClickListener { actions.backHome() }
     }
     private val usePublicButton = NyotaButton(
         context,
         NyotaButton.Variant.SECONDARY,
-        "Use Public AdGuard DNS"
+        context.getString(R.string.protection_use_public)
     ).apply {
         id = R.id.protection_use_public
         setOnClickListener { actions.usePublicDns() }
@@ -163,7 +190,7 @@ class ProtectionScreenView(
     private val usePrivateButton = NyotaButton(
         context,
         NyotaButton.Variant.SECONDARY,
-        "Use Nyota private"
+        context.getString(R.string.protection_use_private)
     ).apply {
         id = R.id.protection_use_private
         setOnClickListener { actions.usePrivateProtection() }
@@ -194,7 +221,7 @@ class ProtectionScreenView(
         isFillViewport = false
         overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        content.addView(title("Protection"), matchWrap())
+        content.addView(title(context.getString(R.string.protection_title)), matchWrap())
         content.addView(outcomeCard, matchWrap(top = dp(12)))
 
         content.addView(pairButton, wrapWrap(top = dp(14)))
@@ -213,26 +240,29 @@ class ProtectionScreenView(
         content.addView(failOpenWarning, matchWrap(top = dp(6)))
         content.addView(identity, matchWrap(top = dp(10)))
 
-        content.addView(NyotaSectionHeader(context, "More actions"), matchWrap(top = dp(20)))
+        content.addView(
+            NyotaSectionHeader(context, context.getString(R.string.protection_more_actions)),
+            matchWrap(top = dp(20))
+        )
         content.addView(reset, wrapWrap(top = dp(8)))
         content.addView(usePublicButton, wrapWrap(top = dp(8)))
         content.addView(usePrivateButton, wrapWrap(top = dp(8)))
         content.addView(back, wrapWrap(top = dp(8)))
 
         content.addView(
-            NyotaSectionHeader(context, "What DNS-only protection means"),
+            NyotaSectionHeader(context, context.getString(R.string.protection_what_dns_only_means)),
             matchWrap(top = dp(22))
         )
         content.addView(
-            bullet("Only DNS lookups go through the DNS filter. Video and other app traffic stay direct."),
+            bullet(context.getString(R.string.protection_bullet_dns_only)),
             matchWrap(top = dp(6))
         )
         content.addView(
-            bullet("This is not a full VPN and doesn't hide your IP address or location."),
+            bullet(context.getString(R.string.protection_bullet_not_vpn)),
             matchWrap()
         )
         content.addView(
-            bullet("Private DNS and apps that use their own encrypted DNS can bypass filtering."),
+            bullet(context.getString(R.string.protection_bullet_private_dns)),
             matchWrap()
         )
     }
@@ -254,7 +284,11 @@ class ProtectionScreenView(
             ProtectionTone.NEUTRAL -> R.color.nyota_text_primary
         }
         outcome.setTextColor(NyotaTheme.color(context, toneColour))
-        outcomeCard.contentDescription = "${summary.title}. ${summary.detail}"
+        outcomeCard.contentDescription = context.getString(
+            R.string.protection_outcome_description,
+            summary.title,
+            summary.detail
+        )
 
         val publicMode = snapshot.mode == ProtectionMode.PUBLIC_ADGUARD
         val waitingState = summary.action == ProtectionAction.NONE &&
@@ -264,24 +298,30 @@ class ProtectionScreenView(
         progressStar.setRunning(waitingState)
 
         if (publicMode) {
-            tunnelLabel.text = "DNS relay"
-            dnsLabel.text = "AdGuard DNS"
-            backendLabel.text = "Mode"
+            tunnelLabel.text = context.getString(R.string.protection_label_dns_relay)
+            dnsLabel.text = context.getString(R.string.protection_label_adguard_dns)
+            backendLabel.text = context.getString(R.string.protection_label_mode)
             tunnelStatus.text = publicRelayLabel(snapshot.tunnel)
             dnsStatus.text = publicDnsLabel(snapshot.dns)
-            backendStatus.text = "Public AdGuard DNS"
+            backendStatus.text = context.getString(R.string.protection_value_public_mode)
             identity.visibility = View.GONE
         } else {
-            tunnelLabel.text = "VPN tunnel"
-            dnsLabel.text = "DNS filtering"
-            backendLabel.text = "Protection server"
+            tunnelLabel.text = context.getString(R.string.protection_label_vpn_tunnel)
+            dnsLabel.text = context.getString(R.string.protection_label_dns_filtering)
+            backendLabel.text = context.getString(R.string.protection_label_protection_server)
             tunnelStatus.text = snapshot.tunnel.label
             dnsStatus.text = snapshot.dns.label
             backendStatus.text = snapshot.backend.label
             identity.text = listOfNotNull(
-                snapshot.assignedAddress?.let { "Address $it" },
-                snapshot.policy?.let { "Policy $it" }
-            ).joinToString(" · ").ifBlank { "No protection identity yet" }
+                snapshot.assignedAddress?.let {
+                    context.getString(R.string.protection_identity_address, it)
+                },
+                snapshot.policy?.let {
+                    context.getString(R.string.protection_identity_policy, it)
+                }
+            ).joinToString(" · ").ifBlank {
+                context.getString(R.string.protection_identity_none)
+            }
             identity.visibility = View.VISIBLE
         }
 
@@ -305,9 +345,9 @@ class ProtectionScreenView(
         }
         if (failOpen) {
             failOpenWarning.text = if (publicMode) {
-                "DNS is not being filtered: while protection is off, lookups go to your ISP."
+                context.getString(R.string.protection_fail_open_public)
             } else {
-                "DNS is not being filtered: while the tunnel is down, lookups go to your ISP."
+                context.getString(R.string.protection_fail_open_private)
             }
         }
         failOpenWarning.visibility = if (failOpen) View.VISIBLE else View.GONE
@@ -321,7 +361,7 @@ class ProtectionScreenView(
         if (waiting) {
             countdownTick.run()
         } else {
-            pairStatus.text = ""
+            pairStatus.setText("")
             pairStatus.visibility = View.GONE
         }
         cancelPair.visibility =
@@ -336,12 +376,12 @@ class ProtectionScreenView(
                 View.GONE
             }
         pairButton.text = when (summary.action) {
-            ProtectionAction.RE_PAIR -> "Re-pair this TV"
+            ProtectionAction.RE_PAIR -> context.getString(R.string.protection_repair_button)
             else -> when (pairing.status) {
-                PairingStatus.DENIED -> "Try again"
-                PairingStatus.EXPIRED -> "Generate a new code"
-                PairingStatus.ERROR -> "Retry pairing"
-                else -> "Pair this TV"
+                PairingStatus.DENIED -> context.getString(R.string.protection_try_again)
+                PairingStatus.EXPIRED -> context.getString(R.string.protection_generate_code)
+                PairingStatus.ERROR -> context.getString(R.string.protection_retry_pairing)
+                else -> context.getString(R.string.protection_pair_button)
             }
         }
         pairButton.setOnClickListener {
@@ -356,7 +396,11 @@ class ProtectionScreenView(
             if (summary.action == ProtectionAction.ALLOW_VPN) View.VISIBLE else View.GONE
         connect.visibility =
             if (summary.action == ProtectionAction.CONNECT) View.VISIBLE else View.GONE
-        connect.text = if (publicMode) "Turn on AdGuard DNS" else "Connect"
+        connect.text = if (publicMode) {
+            context.getString(R.string.protection_turn_on_adguard)
+        } else {
+            context.getString(R.string.protection_connect)
+        }
         retry.visibility =
             if (summary.action == ProtectionAction.RETRY) View.VISIBLE else View.GONE
         disconnect.visibility = if (snapshot.tunnel in setOf(
@@ -400,19 +444,22 @@ class ProtectionScreenView(
     }
 
     private fun publicRelayLabel(state: ProtectionState): String = when (state) {
-        ProtectionState.CONNECTED -> "Connected"
-        ProtectionState.CONNECTING, ProtectionState.RECONNECTING -> "Starting"
-        ProtectionState.DISCONNECTED, ProtectionState.NOT_CONFIGURED -> "Off"
+        ProtectionState.CONNECTED -> context.getString(R.string.status_connected)
+        ProtectionState.CONNECTING, ProtectionState.RECONNECTING ->
+            context.getString(R.string.status_starting)
+        ProtectionState.DISCONNECTED, ProtectionState.NOT_CONFIGURED ->
+            context.getString(R.string.status_off)
         ProtectionState.ERROR,
         ProtectionState.PERMISSION_REQUIRED,
-        ProtectionState.VPN_CONFLICT -> "Needs attention"
+        ProtectionState.VPN_CONFLICT ->
+            context.getString(R.string.status_needs_attention)
         else -> state.label
     }
 
     private fun publicDnsLabel(state: ProtectionState): String = when (state) {
-        ProtectionState.CONNECTED -> "Verified"
-        ProtectionState.ERROR -> "Check failed"
-        else -> "Not verified"
+        ProtectionState.CONNECTED -> context.getString(R.string.status_verified)
+        ProtectionState.ERROR -> context.getString(R.string.status_check_failed)
+        else -> context.getString(R.string.status_not_verified)
     }
 
     private fun statusLabel(text: String): TextView = TextView(context).apply {
@@ -436,7 +483,7 @@ class ProtectionScreenView(
 
     private fun statusValue(id: Int): TextView = TextView(context).apply {
         this.id = id
-        text = "Not configured"
+        text = context.getString(R.string.status_not_configured)
         NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, R.color.nyota_text_secondary)
         gravity = Gravity.END
     }
@@ -448,7 +495,7 @@ class ProtectionScreenView(
     }
 
     private fun bullet(text: String): TextView = TextView(context).apply {
-        this.text = "•  $text"
+        this.text = context.getString(R.string.protection_bullet, text)
         NyotaTheme.styleText(this, NyotaTheme.Type.SECONDARY, R.color.nyota_text_secondary)
     }
 

@@ -78,7 +78,7 @@ class AllAppsScreenView(
     }
     private val searchField = EditText(context).apply {
         id = R.id.search_field
-        hint = "Search apps — press OK to type"
+        hint = context.getString(R.string.all_apps_search_hint)
         setSingleLine(true)
         NyotaTheme.styleText(this, NyotaTheme.Type.BODY, R.color.nyota_text_primary)
         setHintTextColor(NyotaTheme.color(context, R.color.nyota_text_muted))
@@ -140,13 +140,17 @@ class AllAppsScreenView(
             }
         }
     }
-    private val clearButton = NyotaButton(context, NyotaButton.Variant.GHOST, "Clear").apply {
+    private val clearButton = NyotaButton(
+        context,
+        NyotaButton.Variant.GHOST,
+        context.getString(R.string.all_apps_clear)
+    ).apply {
         id = R.id.search_clear
         setOnClickListener { searchField.setText("") }
     }
     private val hintView = TextView(context).apply {
         id = R.id.all_apps_hint
-        text = "Press MENU or hold OK on an app to add or remove it from Favourites."
+        text = context.getString(R.string.all_apps_favourite_hint)
         NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, R.color.nyota_text_muted)
         includeFontPadding = false
     }
@@ -158,7 +162,7 @@ class AllAppsScreenView(
     }
     private val emptyView = TextView(context).apply {
         id = R.id.all_apps_empty
-        text = "No applications match"
+        text = context.getString(R.string.all_apps_empty)
         NyotaTheme.styleText(this, NyotaTheme.Type.BODY, R.color.nyota_text_secondary)
         gravity = Gravity.CENTER
         visibility = View.GONE
@@ -190,7 +194,7 @@ class AllAppsScreenView(
             gravity = Gravity.CENTER_VERTICAL
         }
         header.addView(TextView(context).apply {
-            text = "All apps"
+            text = context.getString(R.string.all_apps)
             NyotaTheme.styleText(this, NyotaTheme.Type.PAGE_TITLE, R.color.nyota_text_primary)
             includeFontPadding = false
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -281,12 +285,21 @@ class AllAppsScreenView(
         val tileWidth = LauncherLayout.tileWidthPx(contentWidth, columns, dp(5))
 
         grid.bind(visible, favourites, columns, tileWidth, onLaunch, onToggleFavourite)
-        countView.text = "${visible.size} of ${apps.size} apps"
+        countView.text = resources.getQuantityString(
+            R.plurals.all_apps_count,
+            apps.size,
+            visible.size,
+            apps.size
+        )
         emptyView.text = when {
-            state.query.isNotBlank() -> "No applications match \"${state.query}\""
+            state.query.isNotBlank() ->
+                context.getString(R.string.all_apps_empty_query, state.query)
             state.filter != AppFilter.ALL ->
-                "No applications match the ${state.filter.label.lowercase()} filter"
-            else -> "No applications match"
+                context.getString(
+                    R.string.all_apps_empty_filter,
+                    state.filter.label.lowercase()
+                )
+            else -> context.getString(R.string.all_apps_empty)
         }
         emptyView.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
         scroll.visibility = if (visible.isEmpty()) View.GONE else View.VISIBLE

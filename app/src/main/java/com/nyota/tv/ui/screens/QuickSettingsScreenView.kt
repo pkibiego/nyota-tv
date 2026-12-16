@@ -10,40 +10,40 @@ class QuickSettingsScreenView(
     launcher: SettingsLauncher
 ) : SettingsShortcutScreenView(
     context,
-    "TV shortcuts",
+    context.getString(R.string.settings_tv_shortcuts),
     listOf(
         SettingsShortcut(
             R.id.quick_wifi,
-            "Wi-Fi",
-            "Open network and Wi-Fi settings",
+            context.getString(R.string.settings_wifi),
+            context.getString(R.string.settings_wifi_desc),
             Settings.ACTION_WIFI_SETTINGS,
             R.drawable.ic_wifi
         ),
         SettingsShortcut(
             R.id.quick_bluetooth,
-            "Bluetooth",
-            "Open Bluetooth settings",
+            context.getString(R.string.settings_bluetooth),
+            context.getString(R.string.settings_bluetooth_desc),
             Settings.ACTION_BLUETOOTH_SETTINGS,
             R.drawable.ic_bluetooth
         ),
         SettingsShortcut(
             R.id.quick_display,
-            "Display",
-            "Open display and picture settings",
+            context.getString(R.string.settings_display),
+            context.getString(R.string.settings_display_desc),
             Settings.ACTION_DISPLAY_SETTINGS,
             R.drawable.ic_display
         ),
         SettingsShortcut(
             R.id.quick_sound,
-            "Sound",
-            "Open sound and audio settings",
+            context.getString(R.string.settings_sound),
+            context.getString(R.string.settings_sound_desc),
             Settings.ACTION_SOUND_SETTINGS,
             R.drawable.ic_sound
         ),
         SettingsShortcut(
             R.id.quick_apps,
-            "Installed Apps",
-            "Open the installed applications list",
+            context.getString(R.string.settings_installed_apps),
+            context.getString(R.string.settings_installed_apps_desc),
             Settings.ACTION_APPLICATION_SETTINGS,
             R.drawable.ic_apps
         )

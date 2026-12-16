@@ -42,35 +42,35 @@ class SettingsHubScreenView(
 
     private fun build() {
         content.addView(TextView(context).apply {
-            text = "Settings"
+            text = context.getString(R.string.settings_title)
             NyotaTheme.styleText(this, NyotaTheme.Type.PAGE_TITLE, R.color.nyota_text_primary)
             includeFontPadding = false
         }, matchWrap())
 
         content.addView(TextView(context).apply {
-            text = "Protection and shortcuts into the TV's built-in settings."
+            text = context.getString(R.string.settings_subtitle)
             NyotaTheme.styleText(this, NyotaTheme.Type.SECONDARY, R.color.nyota_text_secondary)
             setPadding(0, dp(6), 0, 0)
         }, matchWrap())
 
         addTile(
             id = R.id.settings_hub_protection,
-            title = "Protection",
-            description = "DNS filtering and status",
+            title = context.getString(R.string.protection_title),
+            description = context.getString(R.string.settings_protection_desc),
             iconRes = R.drawable.ic_shield_check,
             onOpen = onOpenProtection
         )
         addTile(
             id = R.id.settings_hub_quick_settings,
-            title = "TV shortcuts",
-            description = "Wi-Fi, Bluetooth, display, sound and apps",
+            title = context.getString(R.string.settings_tv_shortcuts),
+            description = context.getString(R.string.settings_tv_shortcuts_desc),
             iconRes = R.drawable.ic_wifi,
             onOpen = onOpenQuickSettings
         )
         addTile(
             id = R.id.settings_hub_system_settings,
-            title = "System settings",
-            description = "Date & time, accessibility and about",
+            title = context.getString(R.string.settings_system_settings),
+            description = context.getString(R.string.settings_system_settings_desc),
             iconRes = R.drawable.ic_settings_gear,
             onOpen = onOpenSystemSettings
         )
