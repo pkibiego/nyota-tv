@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.5.1] - 2026-12-16
+
+### Fixed
+
+- F1: All Apps derives tile width from the measured grid width with a 24 dp safe margin inside
+  its 48 dp inset; five columns fit at 960 dp and three columns fit at 640 dp without clipping.
+- F2: Home advertises the hold-OK favourite gesture in the hint pill (`HOLD OK`, `OK`, `MENU`)
+  and as an inline badge on focused non-favourite cards; the hint re-teaches after idle; holding
+  OK for >= 500 ms toggles favourites while MENU still toggles.
+- F3: Home card and All Apps focus rings draw above banners (4 dp accent ring with glow), focused
+  labels turn gold/bold, and focus scrolling keeps the ring unclipped at row edges and boundaries.
+- F4: Home vertical D-pad focus follows section order (Welcome, Favourites, Games, Protection
+  strip, Recently opened, Browse all apps), remembering the last focused card per row and
+  skipping hidden sections without a dead press.
+
 ## [0.5.0] - 2026-12-16
 
 ### Added
