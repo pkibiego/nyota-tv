@@ -85,20 +85,30 @@ from it in `ui/LauncherLayout.kt`.
 ### Home
 
 Top to bottom: a compact **welcome** card when there are no favourites or
-recent apps yet, **Favourites**, **Games**, the **Protection** card, **Recently
-opened** and *Browse all apps*. Empty sections are collapsed/hidden.
+recent apps yet, **Favourites**, **Games**, the **Protection strip**, **Recently
+opened** and *Browse all apps*. Empty rows and their headings are collapsed.
 
-- Favourites are toggled with `MENU`, holding `OK`, or `BUTTON_Y` on any tile;
-  focused non-favourite tiles show a subtle ☆ affordance and the All apps screen
-  carries a hint.
+- Favourites, Games and Recently opened are horizontally scrolling rows of 16:9
+  cards with a half-card peek at the edge. Cards use the app's TV banner when it
+  has one, falling back to the app icon, with the label below and an animated
+  focus ring/scale; focused cards scroll to a 48 dp leading inset and are never
+  clipped. Section headings carry muted plural counts, and Recently opened takes
+  up to 12 apps excluding favourites.
+- Favourites are toggled with `MENU`, holding `OK`, or `BUTTON_Y` on any card;
+  a floating `MENU Favourite | OK Open` hint appears while a card is focused on
+  Home (hidden if it would overlap the card) and is dismissed permanently after
+  the first favourite toggle. Favourite cards show a gold vector star badge.
 - **Games** lists every launchable app whose application declares
   `CATEGORY_GAME` *or* the legacy `android:isGame` / `FLAG_IS_GAME` flag — most
   sideloaded games only carry the latter. The row and its heading disappear when
   a TV has no games.
-- The **Protection** card is compact and hides itself once DNS filtering is
-  genuinely active (relay/tunnel connected *and* a DNS probe verified inside the
-  freshness window). The top-bar chip keeps reporting state with a semantic tone,
-  and Protection stays reachable from Settings.
+- The **Protection strip** is a single ~56 dp row with a tone-coloured shield
+  icon, bold status title, one-line detail and *View protection*. It hides itself
+  once DNS filtering is genuinely active (relay/tunnel connected *and* a DNS
+  probe verified inside the freshness window). The top-bar chip keeps reporting
+  state with a semantic tone, and Protection stays reachable from Settings.
+- The top bar is 64 dp high with 48 dp insets, a network icon + label, larger
+  clock, pill protection chip with icon, and All apps/Settings icon buttons.
 
 ### All Apps
 
