@@ -162,6 +162,8 @@ class AllAppsScreenView(
     private val scroll = ScrollView(context).apply {
         isFillViewport = false
         overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+        setPadding(0, 0, 0, dp(24))
+        clipToPadding = false
         addView(grid)
     }
     private val emptyView = TextView(context).apply {

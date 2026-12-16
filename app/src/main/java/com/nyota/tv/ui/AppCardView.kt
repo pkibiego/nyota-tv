@@ -41,13 +41,12 @@ class AppCardView(context: Context) : LinearLayout(context) {
         setColor(NyotaTheme.color(context, R.color.nyota_surface_elevated))
         setStroke(dp(1), NyotaTheme.color(context, R.color.nyota_outline))
     }
-    private val focusedBackground = GradientDrawable().apply {
-        cornerRadius = dp(12).toFloat()
-        setColor(NyotaTheme.color(context, R.color.nyota_surface_elevated))
-        setStroke(dp(2), NyotaTheme.color(context, R.color.nyota_accent))
-    }
     private val decelerate = DecelerateInterpolator()
+    private val cardWrapper = FrameLayout(context)
     private val cardFrame = FrameLayout(context)
+    private val focusRing = FocusRingView(context)
+    private val labelMedium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val labelBold = Typeface.create("sans-serif-medium", Typeface.BOLD)
     private val bannerView = ImageView(context)
     private val iconView = ImageView(context)
     private val badge = FrameLayout(context)
@@ -163,11 +162,17 @@ class AppCardView(context: Context) : LinearLayout(context) {
             }
         )
 
-        addView(cardFrame, LayoutParams(LayoutParams.MATCH_PARENT, 0))
+        cardWrapper.apply {
+            clipChildren = false
+            clipToPadding = false
+            addView(cardFrame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            addView(focusRing, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        }
+        addView(cardWrapper, LayoutParams(LayoutParams.MATCH_PARENT, 0))
 
         labelView.apply {
             NyotaTheme.styleText(this, NyotaTheme.Type.BUTTON, R.color.nyota_text_secondary)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = labelMedium
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
@@ -239,10 +244,11 @@ class AppCardView(context: Context) : LinearLayout(context) {
         if (widthPx <= 0 || widthPx == cardWidthPx) return
         cardWidthPx = widthPx
         val height = LauncherLayout.homeRowCardHeightPx(widthPx)
-        val frameParams = cardFrame.layoutParams ?: LayoutParams(LayoutParams.MATCH_PARENT, height)
-        frameParams.width = LayoutParams.MATCH_PARENT
-        frameParams.height = height
-        cardFrame.layoutParams = frameParams
+        val wrapperParams = cardWrapper.layoutParams
+            ?: LayoutParams(LayoutParams.MATCH_PARENT, height)
+        wrapperParams.width = LayoutParams.MATCH_PARENT
+        wrapperParams.height = height
+        cardWrapper.layoutParams = wrapperParams
     }
 
     fun bind(app: AppInfo, favourite: Boolean) {
@@ -286,29 +292,30 @@ class AppCardView(context: Context) : LinearLayout(context) {
     }
 
     private fun applyFocus(focused: Boolean, animate: Boolean) {
-        cardFrame.background = if (focused) focusedBackground else normalBackground
+        focusRing.setFocused(focused)
         updateBadgeState(focused)
         labelView.setTextColor(
             NyotaTheme.color(
                 context,
-                if (focused) R.color.nyota_text_primary else R.color.nyota_text_secondary
+                if (focused) R.color.nyota_accent else R.color.nyota_text_secondary
             )
         )
+        labelView.typeface = if (focused) labelBold else labelMedium
         val scale = if (focused) 1.08f else 1f
         val elevation = if (focused) dp(12).toFloat() else 0f
         if (animate && ValueAnimator.areAnimatorsEnabled()) {
-            cardFrame.animate()
+            cardWrapper.animate()
                 .scaleX(scale)
                 .scaleY(scale)
                 .setDuration(if (focused) 120L else 90L)
                 .setInterpolator(decelerate)
                 .start()
-            cardFrame.elevation = elevation
+            cardWrapper.elevation = elevation
         } else {
-            cardFrame.animate().cancel()
-            cardFrame.scaleX = scale
-            cardFrame.scaleY = scale
-            cardFrame.elevation = elevation
+            cardWrapper.animate().cancel()
+            cardWrapper.scaleX = scale
+            cardWrapper.scaleY = scale
+            cardWrapper.elevation = elevation
         }
         onFocusChanged?.invoke(this, focused)
     }
