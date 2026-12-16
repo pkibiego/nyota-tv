@@ -28,11 +28,14 @@ class NyotaKeyHint(context: Context) : LinearLayout(context) {
             setColor(NyotaTheme.color(context, R.color.nyota_surface))
             setStroke(dp(1), NyotaTheme.color(context, R.color.nyota_outline))
         }
-        addView(keyCap(R.string.key_menu))
+        addView(keyCap(R.string.key_hold_ok))
         addView(label(R.string.hint_menu_favourite), labelParams())
         addView(divider(), dividerParams())
         addView(keyCap(R.string.key_ok))
         addView(label(R.string.hint_ok_open), labelParams())
+        addView(divider(), dividerParams())
+        addView(keyCap(R.string.key_menu))
+        addView(label(R.string.hint_menu_favourite), labelParams())
         visibility = INVISIBLE
         alpha = 0f
     }
