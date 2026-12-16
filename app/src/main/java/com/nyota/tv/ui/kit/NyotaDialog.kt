@@ -54,7 +54,11 @@ object NyotaDialog {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
         }
-        val cancelButton = NyotaButton(context, NyotaButton.Variant.GHOST, "Cancel")
+        val cancelButton = NyotaButton(
+            context,
+            NyotaButton.Variant.GHOST,
+            context.getString(R.string.cancel)
+        )
         val confirmButton = NyotaButton(
             context,
             if (destructive) NyotaButton.Variant.DESTRUCTIVE else NyotaButton.Variant.PRIMARY,

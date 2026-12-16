@@ -2,10 +2,13 @@ package com.nyota.tv
 
 import android.content.pm.ApplicationInfo
 import android.view.View
-import android.widget.GridLayout
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.nyota.tv.data.AppRepository
+import com.nyota.tv.data.FavoritesStore
+import com.nyota.tv.ui.AppCardView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -38,7 +41,7 @@ class HomeScreenTest {
     fun gamesSectionListsOnlyGamePackages() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val grid = activity.findViewById<GridLayout>(R.id.home_games_grid)
+                val grid = activity.findViewById<ViewGroup>(R.id.home_games_grid)
                 assertNotNull("home must have a games section", grid)
                 val packageManager = activity.packageManager
                 for (index in 0 until grid.childCount) {
@@ -48,6 +51,56 @@ class HomeScreenTest {
                         "$packageName is listed under Games but is not a game",
                         ApplicationInfo.CATEGORY_GAME,
                         info.category
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun homeRowsUseAppCardChildrenWithPackageTags() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val favouritePackages = FavoritesStore(activity).getFavorites()
+                listOf(
+                    R.id.home_favourites_grid,
+                    R.id.home_games_grid,
+                    R.id.home_apps_grid
+                ).forEach { rowId ->
+                    val row = activity.findViewById<ViewGroup>(rowId)
+                    assertNotNull("row $rowId must exist", row)
+                    for (index in 0 until row.childCount) {
+                        val child = row.getChildAt(index)
+                        assertTrue("row children must be app cards", child is AppCardView)
+                        val pkg = child.tag as? String
+                        assertNotNull("each card must carry its package tag", pkg)
+                        if (pkg != null) {
+                            val description = child.contentDescription?.toString().orEmpty()
+                            val expectedFavourite = pkg in favouritePackages
+                            assertEquals(
+                                "favourite wording must match the store for $pkg",
+                                expectedFavourite,
+                                description.contains(", favourite.")
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun homeFavouritesComeFromRepositoryApps() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val known = AppRepository(activity).getLaunchableApps()
+                    .map { it.packageName }
+                    .toSet()
+                val row = activity.findViewById<ViewGroup>(R.id.home_favourites_grid)
+                for (index in 0 until row.childCount) {
+                    assertTrue(
+                        "favourite row must contain installed apps",
+                        (row.getChildAt(index).tag as String) in known
                     )
                 }
             }

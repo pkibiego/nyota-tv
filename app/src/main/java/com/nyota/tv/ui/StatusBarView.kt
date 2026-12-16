@@ -1,11 +1,13 @@
 package com.nyota.tv.ui
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.Gravity
+import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -26,25 +28,34 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Top bar: brand, live status chips and the two navigation entries that replaced the left
- * rail — "All apps" and "Settings".
+ * Top bar: brand, live status icons/chips and the two navigation entries "All apps" and
+ * "Settings".
  */
 class StatusBarView(context: Context) : LinearLayout(context) {
 
     var onOpenAllApps: () -> Unit = {}
     var onOpenSettings: () -> Unit = {}
 
+    private val networkIcon = ImageView(context)
     private val networkView = TextView(context)
     private val clockView = TextView(context)
     private val protectionView = NyotaStatusChip(context)
-    private val appsButton = NyotaButton(context, NyotaButton.Variant.SECONDARY, "All apps").apply {
+    private val appsButton = NyotaButton(
+        context,
+        NyotaButton.Variant.SECONDARY,
+        context.getString(R.string.all_apps)
+    ).apply {
         id = R.id.nav_all_apps
-        setPadding(dp(18), 0, dp(18), 0)
+        setPadding(dp(14), 0, dp(16), 0)
     }
-    private val settingsButton = NyotaButton(context, NyotaButton.Variant.SECONDARY, "Settings")
+    private val settingsButton = NyotaButton(
+        context,
+        NyotaButton.Variant.SECONDARY,
+        context.getString(R.string.settings_title)
+    )
         .apply {
             id = R.id.nav_settings
-            setPadding(dp(14), 0, dp(18), 0)
+            setPadding(dp(14), 0, dp(16), 0)
         }
     private val handler = Handler(Looper.getMainLooper())
 
@@ -56,9 +67,25 @@ class StatusBarView(context: Context) : LinearLayout(context) {
     }
 
     init {
-        orientation = HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(32), 0, dp(32), 0)
+        orientation = VERTICAL
+        val background = NyotaTheme.color(context, R.color.nyota_background)
+        setBackground(GradientDrawable().apply {
+            orientation = GradientDrawable.Orientation.TOP_BOTTOM
+            colors = intArrayOf(background, (0xD9 shl 24) or (background and 0x00FFFFFF))
+        })
+
+        val row = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(48), 0, dp(48), 0)
+        }
+        addView(row, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        addView(
+            View(context).apply {
+                setBackgroundColor(NyotaTheme.color(context, R.color.nyota_outline))
+            },
+            LayoutParams(LayoutParams.MATCH_PARENT, dp(1))
+        )
 
         val brand = LinearLayout(context).apply {
             orientation = HORIZONTAL
@@ -75,7 +102,7 @@ class StatusBarView(context: Context) : LinearLayout(context) {
         )
         brand.addView(
             TextView(context).apply {
-                text = "NYOTA"
+                text = context.getString(R.string.brand_wordmark)
                 NyotaTheme.styleText(this, NyotaTheme.Type.WORDMARK, R.color.nyota_accent)
                 includeFontPadding = false
             },
@@ -83,37 +110,69 @@ class StatusBarView(context: Context) : LinearLayout(context) {
                 leftMargin = dp(10)
             }
         )
-        addView(brand, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+        row.addView(brand, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
 
-        networkView.id = R.id.status_network
-        styleStatus(networkView)
-        addView(networkView)
-
-        clockView.id = R.id.status_clock
-        styleStatus(clockView)
-        addView(clockView)
-
-        protectionView.id = R.id.status_protection
-        protectionView.set("Off", NyotaTone.NEUTRAL)
-        addView(protectionView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+        networkIcon.apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setColorFilter(NyotaTheme.color(context, R.color.nyota_text_secondary))
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        row.addView(networkIcon, LayoutParams(dp(22), dp(22)).apply {
             leftMargin = dp(20)
         })
+        networkView.id = R.id.status_network
+        NyotaTheme.styleText(networkView, NyotaTheme.Type.BODY, R.color.nyota_text_secondary)
+        networkView.includeFontPadding = false
+        networkView.gravity = Gravity.CENTER_VERTICAL
+        row.addView(networkView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = dp(8)
+        })
+
+        clockView.id = R.id.status_clock
+        NyotaTheme.styleText(clockView, NyotaTheme.Type.CLOCK, R.color.nyota_text_primary)
+        clockView.includeFontPadding = false
+        clockView.gravity = Gravity.CENTER_VERTICAL
+        row.addView(clockView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = dp(20)
+        })
+
+        protectionView.id = R.id.status_protection
+        protectionView.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        protectionView.set(context.getString(R.string.status_off), NyotaTone.NEUTRAL)
+        row.addView(protectionView, LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)).apply {
+            leftMargin = dp(20)
+        })
+
+        val appsIcon = context.getDrawable(R.drawable.ic_apps)?.mutate()?.apply {
+            setTint(NyotaTheme.color(context, R.color.nyota_text_primary))
+        }
+        appsButton.setCompoundDrawablesWithIntrinsicBounds(appsIcon, null, null, null)
+        appsButton.compoundDrawablePadding = dp(8)
+        appsButton.contentDescription = context.getString(R.string.all_apps)
 
         val gear = context.getDrawable(R.drawable.ic_settings_gear)?.mutate()?.apply {
             setTint(NyotaTheme.color(context, R.color.nyota_text_primary))
         }
         settingsButton.setCompoundDrawablesWithIntrinsicBounds(gear, null, null, null)
         settingsButton.compoundDrawablePadding = dp(8)
-        settingsButton.contentDescription = "Settings"
+        settingsButton.contentDescription = context.getString(R.string.settings_title)
 
         appsButton.setOnClickListener { onOpenAllApps() }
-        addView(appsButton, navParams())
+        row.addView(appsButton, navParams())
         settingsButton.setOnClickListener { onOpenSettings() }
-        addView(settingsButton, navParams())
+        row.addView(settingsButton, navParams())
     }
 
     fun setNetwork(type: ConnectivityMonitor.NetworkType) {
         networkView.text = type.label
+        networkIcon.setImageResource(
+            when (type) {
+                ConnectivityMonitor.NetworkType.WIFI -> R.drawable.ic_wifi
+                ConnectivityMonitor.NetworkType.ETHERNET -> R.drawable.ic_ethernet
+                ConnectivityMonitor.NetworkType.OFFLINE -> R.drawable.ic_network_off
+            }
+        )
+        networkIcon.setColorFilter(NyotaTheme.color(context, R.color.nyota_text_secondary))
     }
 
     fun setProtection(snapshot: ProtectionSnapshot) {
@@ -133,15 +192,17 @@ class StatusBarView(context: Context) : LinearLayout(context) {
                     if (summary.tone == ProtectionTone.WARNING ||
                         summary.tone == ProtectionTone.ERROR
                     ) {
-                        "Needs attention"
+                        context.getString(R.string.status_needs_attention)
                     } else {
-                        "Connected"
+                        context.getString(R.string.status_connected)
                     }
-                ProtectionState.CONNECTING, ProtectionState.RECONNECTING -> "Connecting"
+                ProtectionState.CONNECTING, ProtectionState.RECONNECTING ->
+                    context.getString(R.string.status_connecting)
                 ProtectionState.PERMISSION_REQUIRED,
                 ProtectionState.ERROR,
-                ProtectionState.VPN_CONFLICT -> "Needs attention"
-                else -> "Off"
+                ProtectionState.VPN_CONFLICT ->
+                    context.getString(R.string.status_needs_attention)
+                else -> context.getString(R.string.status_off)
             }
             base + privateDns.orEmpty()
         } else {
@@ -166,13 +227,6 @@ class StatusBarView(context: Context) : LinearLayout(context) {
 
     /** True when the bar or one of its entries owns the focus. */
     fun hasFocusWithin(): Boolean = hasFocus()
-
-    private fun styleStatus(view: TextView) {
-        NyotaTheme.styleText(view, NyotaTheme.Type.CAPTION, R.color.nyota_text_secondary)
-        view.gravity = Gravity.CENTER_VERTICAL
-        view.includeFontPadding = false
-        view.setPadding(dp(20), 0, 0, 0)
-    }
 
     private fun navParams(): LayoutParams =
         LayoutParams(LayoutParams.WRAP_CONTENT, dp(44)).apply {

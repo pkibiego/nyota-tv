@@ -10,40 +10,40 @@ class SystemSettingsScreenView(
     launcher: SettingsLauncher
 ) : SettingsShortcutScreenView(
     context,
-    "System settings",
+    context.getString(R.string.settings_system_settings),
     listOf(
         SettingsShortcut(
             R.id.system_main_settings,
-            "TV settings",
-            "Open the TV's main settings menu, including Developer options",
+            context.getString(R.string.settings_main_settings),
+            context.getString(R.string.settings_main_settings_desc),
             Settings.ACTION_SETTINGS,
             R.drawable.ic_settings_gear
         ),
         SettingsShortcut(
             R.id.system_developer_options,
-            "Developer options",
-            "Open developer options",
+            context.getString(R.string.settings_developer_options),
+            context.getString(R.string.settings_developer_options_desc),
             Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
             R.drawable.ic_developer
         ),
         SettingsShortcut(
             R.id.system_date,
-            "Date & Time",
-            "Open date, time and time-zone settings",
+            context.getString(R.string.settings_date_time),
+            context.getString(R.string.settings_date_time_desc),
             Settings.ACTION_DATE_SETTINGS,
             R.drawable.ic_calendar
         ),
         SettingsShortcut(
             R.id.system_accessibility,
-            "Accessibility",
-            "Open accessibility options",
+            context.getString(R.string.settings_accessibility),
+            context.getString(R.string.settings_accessibility_desc),
             Settings.ACTION_ACCESSIBILITY_SETTINGS,
             R.drawable.ic_accessibility
         ),
         SettingsShortcut(
             R.id.system_about,
-            "About",
-            "Open device information and build details",
+            context.getString(R.string.settings_about),
+            context.getString(R.string.settings_about_desc),
             Settings.ACTION_DEVICE_INFO_SETTINGS,
             R.drawable.ic_info
         )

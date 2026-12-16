@@ -27,7 +27,10 @@ open class SettingsShortcutScreenView(
     private val launcher: SettingsLauncher
 ) : ScrollView(context), LauncherSectionView {
 
-    private val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val content = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(48), 0, dp(48), 0)
+    }
     private val tiles = mutableListOf<View>()
 
     init {
@@ -51,7 +54,7 @@ open class SettingsShortcutScreenView(
         }, matchWrap())
 
         content.addView(TextView(context).apply {
-            text = "These open the TV's built-in Android settings."
+            text = context.getString(R.string.settings_shortcuts_subtitle)
             NyotaTheme.styleText(this, NyotaTheme.Type.SECONDARY, R.color.nyota_text_secondary)
             setPadding(0, dp(6), 0, 0)
         }, matchWrap())
@@ -69,7 +72,7 @@ open class SettingsShortcutScreenView(
                     if (result != SettingsLauncher.Result.DIRECT) {
                         Toast.makeText(
                             context,
-                            "This TV doesn't open that settings screen directly",
+                            context.getString(R.string.settings_shortcut_unavailable),
                             Toast.LENGTH_SHORT
                         ).show()
                     }

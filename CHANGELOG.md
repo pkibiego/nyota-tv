@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Home redesign: Favourites, Games and Recently opened are horizontally scrolling rows of
+  16:9 banner/icon cards with animated focus, vector favourite badges, plural counts and
+  half-card peek scrolling.
+- Floating key-hint pill on Home (`MENU Favourite | OK Open`), dismissed permanently after
+  the first favourite toggle (`hint_favourite_seen`).
+- Home section counts via plurals; all user-facing UI strings moved to `strings.xml`.
+
+### Changed
+
+- Home uses a compact single-row Protection strip (same IDs and visibility rule) and caps
+  Recently opened at 12 apps; other screens align to the same 48 dp horizontal inset.
+- Top bar is 64 dp high with 48 dp insets, a network icon + 16 sp label, 20 sp clock, pill
+  protection chip with icon, icon buttons for All apps/Settings, a gradient background and
+  1 dp divider.
+- Home row cards scale 1.08 with a 12 dp lift over 120 ms / 90 ms (instant when animators are
+  disabled); rows use `smoothScrollTo` and smooth vertical positioning. See `DESIGN.md`.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added

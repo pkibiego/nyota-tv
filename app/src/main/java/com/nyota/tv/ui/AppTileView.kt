@@ -92,12 +92,12 @@ class AppTileView(context: Context) : LinearLayout(context) {
     private fun updateFavouriteIndicator(focused: Boolean) {
         when {
             isFavourite -> {
-                favoriteView.text = "★"
+                favoriteView.setText(R.string.star_filled)
                 favoriteView.setTextColor(NyotaTheme.color(context, R.color.nyota_accent))
                 favoriteView.visibility = View.VISIBLE
             }
             focused -> {
-                favoriteView.text = "☆"
+                favoriteView.setText(R.string.star_empty)
                 favoriteView.setTextColor(NyotaTheme.color(context, R.color.nyota_text_muted))
                 favoriteView.visibility = View.VISIBLE
             }
@@ -107,9 +107,9 @@ class AppTileView(context: Context) : LinearLayout(context) {
     }
 
     private fun contentDescriptionFor(): String = if (isFavourite) {
-        "$label, favourite. Press MENU or hold OK to remove from favourites."
+        context.getString(R.string.app_favourite_description, label)
     } else {
-        "$label. Press MENU or hold OK to add to favourites."
+        context.getString(R.string.app_not_favourite_description, label)
     }
 
     private fun tileBackground(focused: Boolean): GradientDrawable =

@@ -98,21 +98,60 @@ wallpaper.
 | Secondary | `SECONDARY` | 15 sp | sans-serif |
 | Caption / chip / segment | `CAPTION` | 14 sp | sans-serif / sans-serif-medium |
 | Button | `BUTTON` | 15 sp | sans-serif-medium, sentence case |
+| Clock | `CLOCK` | 20 sp | sans-serif-medium |
 | Pairing code | `CODE` | 30 sp | monospace |
 
 Minimum text size is 14 sp. Never ALL-CAPS labels. Line height natural.
 
 ## Geometry, focus, motion
 
-- 8 dp base grid; screen padding 32 dp horizontal / 20 dp vertical; top bar 56 dp.
-- Card radius 14 dp; control radius 10 dp; status chips pill; card padding 18/14 dp; 1 dp outline.
+- 8 dp base grid; screen inset 48 dp horizontal / 20 dp vertical; top bar 64 dp with 48 dp
+  start/end inset. Home rows and the top bar share the 48 dp start inset; Home rows run to the
+  screen edge so the next card peeks. Other screens use the same 48 dp horizontal inset.
+- Row geometry: heading → cards 10 dp, row → row 18 dp, card gap 12 dp. Visible cards are
+  3.5 below 600 dp, 4.5 for 600–899 dp and 5.5 for ≥900 dp; the half card signals scrolling.
+- Card radius 14 dp (Home row card 12 dp); control radius 10 dp; status chips pill (36 dp
+  high); card padding 18/14 dp; 1 dp outline; Home row cards are 16:9 with a label 8 dp below.
 - Minimum interactive height 44 dp.
 - Focus: 2 dp `nyota_accent` ring on every focusable control (primary gold button uses a 2 dp
-  primary-white inner stroke for contrast); focus fill `nyota_surface_focused`; tiles scale 1.045
-  and lift 8 dp.
+  primary-white inner stroke for contrast); focus fill `nyota_surface_focused`; list tiles
+  scale 1.045 and lift 8 dp. Home row cards scale 1.08 with 12 dp elevation, ring 2 dp, label
+  secondary → primary; animate 120 ms on focus and 90 ms on unfocus with
+  `DecelerateInterpolator` (instant when `ValueAnimator.areAnimatorsEnabled()` is false).
+  Rows use `smoothScrollTo` with a 48 dp leading margin and never clip the scaled card
+  (≥12 dp vertical row padding, `clipChildren=false`).
 - Motion: star pulse only for meaningful waiting (`Requesting`, `Connecting`, `Reconnecting`); stop
   when hidden/complete; honour `Settings.Global.ANIMATOR_DURATION_SCALE == 0` with a static star; no
-  decorative loops.
+  decorative loops. The key-hint pill fades over 150 ms and is instant when animators are off.
+
+### Home rows and card
+
+- Favourites, Games and Recently opened are horizontal rows of 16:9 cards (`AppCardView`) hosted
+  in `TvRowScrollView` + `AppTileRow` with the existing row IDs and `tag == packageName`
+  contract. Empty rows and their headings collapse; recents take up to 12 apps excluding
+  favourites; ordering is Welcome card (when no favourites/recents) → Favourites → Games →
+  Protection strip → Recently opened → Browse all apps.
+- Card surface: 16:9, 12 dp radius, 1 dp `nyota_outline` stroke, `nyota_surface_elevated` base.
+  A supplied TV banner is drawn `centerCrop`, clipped to the radius; otherwise the app icon is
+  centred at 48 dp. The label sits below the card in 15 sp BUTTON-weight, one line ellipsized,
+  `nyota_text_secondary` unfocused and `nyota_text_primary` focused. The favourite badge is a
+  24 dp gold vector star in a 24 dp scrim circle at the top-right (8 dp inset), shown only for
+  favourites. Content descriptions keep the current favourite wording.
+- Section headings use `SECTION` 20 sp with a `CAPTION` muted count (plural `home_apps_count`).
+- Protection strip replaces the large card with one ~56 dp row (`home_protection_card`):
+  22 dp tone shield icon, bold tone title (`home_protection_status`, text equals the summary
+  title), one-line secondary detail, and the `View protection` secondary button. Same show/
+  hide rule as before (`ProtectionSummaryPolicy.isDnsFilteringActive`).
+- Key-hint pill (`NyotaKeyHint`): floating bottom-end pill on Home only while an app card is
+  focused, showing `MENU Favourite | OK Open` with rounded key caps. It never takes focus,
+  hides if it would overlap the focused card, has `importantForAccessibility = no`, and is
+  dismissed permanently after the first favourite toggle (`hint_favourite_seen` in the
+  FavoritesStore preferences).
+- Top bar (`StatusBarView`): 64 dp high with 48 dp start/end padding, vertical gradient
+  `nyota_background` → 85% alpha and a 1 dp `nyota_outline` bottom divider. Network is a 22 dp
+  tone-neutral icon (Wi-Fi / Ethernet / offline) plus a 16 sp label; the clock uses `CLOCK`;
+  the protection chip is a 36 dp pill with a 16 dp tone icon and text plus polite live region;
+  All apps (grid icon) and Settings (gear) are 44 dp secondary buttons with the same padding.
 
 ## Accessibility
 
@@ -132,6 +171,8 @@ Minimum text size is 14 sp. Never ALL-CAPS labels. Line height natural.
 - `NyotaBackdrop` — wallpaper + scrim + content host.
 - `NyotaDialog` — TV-friendly confirmation dialog, Cancel focused by default.
 - `NyotaMotion` — `NyotaProgressStar`.
+- `NyotaKeyHint` — floating key-hint pill for Home's favourite/open gestures.
+- Home rows — `AppCardView` (16:9 banner/icon card), `AppTileRow`, `TvRowScrollView`.
 
 Rules: no raw `android.widget.Button` defaults, no hardcoded `Color.rgb(...)`, no raw sp sizes outside
 the tokens, keep existing view IDs stable for tests/automation.

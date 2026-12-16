@@ -8,5 +8,6 @@ class FavoritesStoreTest {
     fun preferencesKeysRemainStable() {
         assertEquals("nyota_preferences", FavoritesStore.PREFERENCES_NAME)
         assertEquals("favorite_packages", FavoritesStore.KEY_FAVORITES)
+        assertEquals("hint_favourite_seen", FavoritesStore.KEY_HINT_FAVOURITE_SEEN)
     }
 }

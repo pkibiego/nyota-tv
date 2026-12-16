@@ -5,7 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.view.View
-import android.widget.GridLayout
+import android.view.ViewGroup
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -29,7 +29,7 @@ class GamesSectionTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val expected = expectedGames(activity.packageManager, activity.packageName)
-                val grid = activity.findViewById<GridLayout>(R.id.home_games_grid)
+                val grid = activity.findViewById<ViewGroup>(R.id.home_games_grid)
                 assertNotNull("home must have a games grid", grid)
 
                 val listed = (0 until grid.childCount).map { grid.getChildAt(it).tag as String }
