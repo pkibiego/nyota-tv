@@ -46,7 +46,7 @@ private and are not exposed on a public subdomain. The Android client will use
 `https://nyota.tands.co.ke` as its API base URL and `nyota.tands.co.ke:51820`
 as its tunnel endpoint when those sub-projects are implemented.
 
-**Coexistence with production server:** an existing server on `production server` may already
+**Coexistence with the production server:** an existing server may already
 run production services. Nyota's server components are supplementary and must
 not stop, replace, reconfigure, or interfere with existing services, sites,
 databases, firewall rules, reverse-proxy configuration, or certificate

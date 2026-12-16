@@ -244,8 +244,7 @@ All notable changes to this project are documented in this file.
   The suite covers migrations, admin sessions/CSRF, rate limits, enrolment,
   device credentials/heartbeat/revocation, WireGuard command construction and
   reconciliation, policies, audit, overview, AdGuard readiness and OpenAPI.
-- Backend runs locally with fake WireGuard/AdGuard adapters. No `production server`
-  deployment was performed.
+- Backend runs locally with fake WireGuard/AdGuard adapters. No production deployment was performed.
 - Admin UI: `cd backend && uv run pytest` — **40 tests passed, 0 failures**.
   Added dark Jinja2/HTMX pages, TOTP MFA with 128-bit recovery codes and atomic
   replay protection, owner/admin user management, allowlist/system APIs, and an
@@ -253,7 +252,7 @@ All notable changes to this project are documented in this file.
   stores query rows in Nyota's database.
 - Distribution remains sideload-only; **no Google Play** configuration was
   added.
-- Deployed Nyota Control and Nyota Admin on `production server` without modifying the
+- Deployed Nyota Control and Nyota Admin on the production server without modifying the
   existing `wg0`, AdGuard Home, nginx sites or Docker services.
 - Added a dedicated `wg-nyota` interface on UDP 51821, `10.67.0.0/24`, with
   DNAT of DNS port 53 to an isolated AdGuard instance on

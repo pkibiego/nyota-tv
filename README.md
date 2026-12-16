@@ -151,9 +151,9 @@ the *stopped* state, which suppresses implicit broadcasts — including
 **Nyota Control backend** lives in `backend/`: FastAPI, SQLite model and
 migrations, admin sessions/CSRF, one-time enrolment, device credentials,
 heartbeat/revocation, WireGuard peer reconciliation, policies, audit and health
-checks. It is deployed on `production server` on the dedicated `wg-nyota` interface. See
+checks. It is deployed on the production server on the dedicated `wg-nyota` interface. See
 [`backend/README.md`](backend/README.md) and the
-[`production server runbook`](backend/deploy/production-runbook.md).
+[`production runbook`](backend/deploy/production-runbook.md).
 
 **Nyota Admin** is served at `https://admin.nyota.tands.co.ke/admin` with TOTP
 MFA, owner/admin user management, allowlists, system health and an owner-only

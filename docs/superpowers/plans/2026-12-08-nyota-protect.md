@@ -12,7 +12,7 @@
 
 - Sideloaded APK only; no Google Play, AAB publishing, Play App Signing or Play Console workflows.
 - Server hostname is `https://nyota.tands.co.ke`; admin remains Tailscale-only.
-- Do not stop, reconfigure or replace existing `production server` services.
+- Do not stop, reconfigure or replace existing production server services.
 - DNS-only tunnel: `allowed_ips` must be exactly one IPv4 `/32` equal to the DNS resolver host. Never apply `0.0.0.0/0` or an IPv6 default route.
 - Private WireGuard keys are generated on-device and never sent to the backend or written to logs.
 - API tokens, poll tokens and private keys must never appear in logcat, notifications, crash output, test output or diagnostics.

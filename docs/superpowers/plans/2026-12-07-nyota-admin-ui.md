@@ -14,7 +14,7 @@
 - New dependencies: `jinja2`, `python-multipart`, `pyotp`, `cryptography`, `segno`.
 - Hostname/path: `https://nyota.tands.co.ke/admin`; API stays `/api/v1`.
 - Distribution is sideload-only; **no Google Play**, Play App Signing or AAB publishing.
-- Existing `production server` services must not be changed; no VPS deployment in this plan.
+- Existing production server services must not be changed; no VPS deployment in this plan.
 - Live AdGuard writes and live query data arrive in sub-project 4; this plan uses interfaces/fakes.
 - Query view disabled by default, owner-only, 24-hour cap, no Nyota persistence.
 - TOTP MFA applies to admin login only; device bearer credentials are unchanged.

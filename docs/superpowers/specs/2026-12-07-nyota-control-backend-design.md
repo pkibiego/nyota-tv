@@ -4,7 +4,7 @@
 **Status:** Draft for user review
 **Sub-project:** 2 of 6
 **Hostname:** `nyota.tands.co.ke`
-**Target:** FastAPI on a small VPS, additive alongside existing `production server` services
+**Target:** FastAPI on a small VPS, additive alongside existing production server services
 
 ## 1. Context and scope
 
@@ -13,13 +13,13 @@ issues per-device credentials and WireGuard configuration, tracks heartbeats,
 manages policies, reconciles WireGuard peers and audits administrative actions.
 
 This spec covers sub-project 2: the **API, database, security model and
-operations**. It does not deploy to `production server`, run AdGuard, build the admin
+operations**. It does not deploy to the production server, run AdGuard, build the admin
 HTML UI or implement the Android Protect client.
 
 Program constraints from the approved roadmap:
 
 - Server hostname: `nyota.tands.co.ke`.
-- Existing services on `production server` must not be stopped, reconfigured or
+- Existing services on the production server must not be stopped, reconfigured or
   replaced. Nyota resources are additive and isolated.
 - Admin HTML (Jinja2/HTMX) is sub-project 3.
 - AdGuard deployment and writes are sub-project 4.
@@ -36,7 +36,7 @@ Program constraints from the approved roadmap:
 5. Idempotent WireGuard peer reconciliation on a dedicated interface.
 6. Policy metadata and versioning for later AdGuard sync.
 7. Auditability, rate limiting, health/readiness and OpenAPI documentation.
-8. Local development and tests without touching `production server`.
+8. Local development and tests without touching the production server.
 
 ## 3. Technology and layout
 
@@ -402,11 +402,11 @@ worker; multi-worker deployment is out of scope until the VPS measurement.
 - `deploy/nyota-control.env.example`: no real secrets.
 - `deploy/Caddyfile.example`: additive site block for `nyota.tands.co.ke`,
   reverse proxy to `127.0.0.1:8000`, TLS via Caddy.
-- `deploy/README.md`: inspect `production server` first; never stop/replace existing
+- `deploy/README.md`: inspect the production server first; never stop/replace existing
   services; choose an unused WireGuard interface/port; back up before changes;
   document rollback.
 
-Deployment to `production server` is in sub-project 4 after the backend and admin UI
+Deployment to the production server is in sub-project 4 after the backend and admin UI
 are ready.
 
 ## 15. Testing
@@ -458,7 +458,7 @@ Sub-project 2 is complete when:
 
 ## 17. Risks and assumptions
 
-- `production server` is not inspected during this sub-project; defaults are
+- the production server is not inspected during this sub-project; defaults are
   configurable and deployment is deferred.
 - The existing server may already use `wg0` or UDP 51820; Nyota uses a dedicated
   interface and port, and will be adjusted after read-only inspection.

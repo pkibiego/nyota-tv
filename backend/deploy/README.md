@@ -1,6 +1,6 @@
 # Deployment notes
 
-The live `production server` deployment is documented in
+The live production deployment is documented in
 [`production-runbook.md`](production-runbook.md). Read it first.
 
 This directory is an additive reference. Do not deploy it over an existing

@@ -15,7 +15,7 @@
 - No new runtime dependencies. AndroidX Test dependencies already exist in `app/build.gradle.kts`.
 - D-pad-first: every interactive control must be reachable and visibly focused.
 - Protection must never show a fake `CONNECTED` or “protected” state. Sub-project 1 uses `NOT_CONFIGURED` only.
-- Server-side work is out of scope for this plan. Future server hostname is `nyota.tands.co.ke`; the existing `production server` server must not be interfered with.
+- Server-side work is out of scope for this plan. Future server hostname is `nyota.tands.co.ke`; the existing production server must not be interfered with.
 - Existing palette: `nyota_background`, `nyota_surface`, `nyota_surface_elevated`, `nyota_accent`, `nyota_text_primary`, `nyota_text_secondary`, `nyota_text_muted`, `nyota_success`.
 - Existing app tile treatment (70 dp rounded icon well, 132 dp tile height) must be reused.
 - Run `./gradlew :app:testDebugUnitTest` after every task. Run `./gradlew :app:connectedDebugAndroidTest` when a device is attached.

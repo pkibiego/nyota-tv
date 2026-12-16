@@ -4,7 +4,7 @@
 
 **Goal:** Build the Nyota Control FastAPI service: SQLite data model, admin sessions/CSRF, enrolment tokens, device credentials, WireGuard peer reconciliation, policies, audit and health, with tests and additive deployment examples.
 
-**Architecture:** A `backend/` Python 3.12 service using FastAPI, Pydantic v2, sync SQLAlchemy 2.x and Alembic. Layers: API routers → services → SQLAlchemy models; WireGuard and AdGuard are narrow interfaces with fake implementations for tests. The service is developed locally only; `production server` is untouched.
+**Architecture:** A `backend/` Python 3.12 service using FastAPI, Pydantic v2, sync SQLAlchemy 2.x and Alembic. Layers: API routers → services → SQLAlchemy models; WireGuard and AdGuard are narrow interfaces with fake implementations for tests. The service is developed locally only; the production server is untouched.
 
 **Tech Stack:** Python 3.12, uv, FastAPI, Pydantic v2, pydantic-settings, SQLAlchemy 2.x, Alembic, SQLite, `pwdlib[argon2]`, pytest, httpx/TestClient.
 
@@ -16,7 +16,7 @@
 - Sync SQLAlchemy sessions and threadpool endpoints; one Uvicorn worker initially.
 - SQLite with WAL, foreign keys and busy timeout; database file permissions are the operator's responsibility.
 - Server hostname: `nyota.tands.co.ke`; API path prefix `/api/v1`.
-- Dedicated WireGuard interface `wg-nyota`, UDP 51821 default, configurable. Never touch `wg0` or existing `production server` services.
+- Dedicated WireGuard interface `wg-nyota`, UDP 51821 default, configurable. Never touch `wg0` or existing production server services.
 - Single-step enrolment: `POST /api/v1/enrolment/redeem`.
 - Admin auth: Argon2id, server-side sessions, HttpOnly/SameSite=Strict cookie, CSRF header.
 - Device auth: high-entropy bearer credentials stored only as SHA-256 hashes.
@@ -3789,7 +3789,7 @@ No real WireGuard or AdGuard instance is required; tests use fakes.
 ## Production
 
 Deployment is intentionally not performed by this sub-project. Read
-`deploy/README.md` first. The existing `production server` services must not be
+`deploy/README.md` first. The existing production server services must not be
 changed or stopped.
 ```
 
@@ -3857,7 +3857,7 @@ Create `backend/deploy/README.md`:
 # Deployment notes
 
 This is an additive deployment example. Do not deploy it over an existing
-service without inspecting `production server` first.
+service without inspecting the production server first.
 
 1. Read-only inspect existing services, ports, reverse-proxy configuration,
    WireGuard interfaces and firewall rules.
@@ -3907,7 +3907,7 @@ git commit -m "feat: add CLI, deployment examples and backend documentation"
 - Policies, audit, overview, AdGuard read-only interface/readiness: Task 9.
 - CLI, deployment examples, docs, OpenAPI: Task 10.
 - No admin HTML, AdGuard writes, server changes or release signing: global constraints.
-- `nyota.tands.co.ke` and `production server` coexistence: config and deploy docs.
+- `nyota.tands.co.ke` and production-server coexistence: config and deploy docs.
 
 **Placeholder scan:** No `TBD`, `TODO`, “implement later”, “similar to Task N” or
 unfinished code steps. Generated Alembic files are produced by the explicit

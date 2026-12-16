@@ -27,7 +27,7 @@ release signing or Google Play. Release signing remains sub-project 6.
 
 Program constraints:
 
-- Existing `production server` services must not be interrupted.
+- Existing production server services must not be interrupted.
 - Server hostname: `https://nyota.tands.co.ke`.
 - Admin access remains Tailscale-restricted.
 - Sideloaded APK only; do not add Play Console, Play App Signing or in-app

@@ -194,7 +194,7 @@ New service `PublicDnsVpnService : VpnService` (manifest: `permission=android.pe
 
 ## 7. Out of scope
 
-- Changes to backend (`nyota-control`, AdGuard Home instance on `production server`) or server config; private path stays compatible.
+- Changes to backend (`nyota-control`, AdGuard Home instance on the production server) or server config; private path stays compatible.
 - Full-tunnel VPN, VPN lockdown/always-on toggle, IPv6 DNS relay.
 - Google Play distribution; server DNS changes; new launcher features beyond fixes/kit/public mode.
 - Deleting existing docs; superseded notes get pointers instead.

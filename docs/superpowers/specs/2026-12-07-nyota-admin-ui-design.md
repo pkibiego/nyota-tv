@@ -19,7 +19,7 @@ interfaces and UI seams are defined here.
 
 Program constraints:
 
-- Existing `production server` services must not be interrupted; no deployment occurs
+- Existing production server services must not be interrupted; no deployment occurs
   in this sub-project.
 - Server hostname: `nyota.tands.co.ke`.
 - Android distribution is sideload-only. Do not add Google Play listings, Play
@@ -334,7 +334,7 @@ Sub-project 3 is complete when:
 ## 13. Out of scope for this sub-project
 
 - Live AdGuard writes and live query data (interfaces/fakes only; sub-project 4).
-- VPS deployment and `production server` changes (sub-project 4).
+- VPS deployment and the production server changes (sub-project 4).
 - Passkeys/WebAuthn (future enhancement).
 - Raw-history retention beyond 24 hours.
 - Release signing and Play publication (release signing belongs to sub-project
