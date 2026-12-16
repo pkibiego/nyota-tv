@@ -19,6 +19,7 @@ object NyotaTheme {
         SECONDARY(15f),
         CAPTION(14f),
         BUTTON(15f, "sans-serif-medium"),
+        CLOCK(20f, "sans-serif-medium"),
         CODE(30f, "monospace")
     }
 

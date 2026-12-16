@@ -35,7 +35,10 @@ class ProtectionScreenView(
     private val actions: ProtectionActions
 ) : ScrollView(context), LauncherSectionView {
 
-    private val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val content = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(48), 0, dp(48), 0)
+    }
     private val progressStar = NyotaProgressStar(context).apply {
         id = R.id.protection_progress
     }

@@ -14,4 +14,8 @@
         <item quantity="one">%d app</item>
         <item quantity="other">%d apps</item>
     </plurals>
+    <string name="hint_menu_favourite">Favourite</string>
+    <string name="hint_ok_open">Open</string>
+    <string name="key_menu">MENU</string>
+    <string name="key_ok">OK</string>
 </resources>

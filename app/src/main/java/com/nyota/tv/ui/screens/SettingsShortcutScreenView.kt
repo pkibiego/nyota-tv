@@ -27,7 +27,10 @@ open class SettingsShortcutScreenView(
     private val launcher: SettingsLauncher
 ) : ScrollView(context), LauncherSectionView {
 
-    private val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val content = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(48), 0, dp(48), 0)
+    }
     private val tiles = mutableListOf<View>()
 
     init {

@@ -1,9 +1,11 @@
 package com.nyota.tv.ui.screens
 
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -19,6 +21,7 @@ import com.nyota.tv.ui.LauncherLayout
 import com.nyota.tv.ui.LauncherSectionView
 import com.nyota.tv.ui.TvRowScrollView
 import com.nyota.tv.ui.kit.NyotaButton
+import com.nyota.tv.ui.kit.NyotaKeyHint
 import com.nyota.tv.ui.kit.NyotaSectionHeader
 import com.nyota.tv.ui.kit.NyotaStatusChip
 import com.nyota.tv.ui.kit.NyotaTheme
@@ -31,7 +34,7 @@ class HomeScreenView(
     private val onToggleFavourite: (AppInfo) -> Unit,
     private val onOpenProtection: () -> Unit,
     private val onOpenAllApps: () -> Unit
-) : ScrollView(context), LauncherSectionView {
+) : FrameLayout(context), LauncherSectionView {
 
     /** Focus callback used by the shell when UP leaves the first Home row. */
     var onRequestTopBarFocus: (() -> Unit)? = null
@@ -42,6 +45,10 @@ class HomeScreenView(
         clipToPadding = false
         setPadding(0, 0, 0, dp(32))
     }
+    private val scrollView = ScrollView(context)
+    private val keyHint = NyotaKeyHint(context)
+    private var focusedCard: AppCardView? = null
+    private var hintSeen: Boolean = false
 
     private val welcomeCard = nyotaCard(context, R.id.home_welcome_card).apply {
         addView(NyotaSectionHeader(context, "Welcome to Nyota TV"))
@@ -156,9 +163,21 @@ class HomeScreenView(
     init {
         clipChildren = false
         clipToPadding = false
-        isFillViewport = false
-        overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-        addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        scrollView.apply {
+            clipChildren = false
+            clipToPadding = false
+            isFillViewport = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
+        addView(scrollView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(
+            keyHint,
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
+                setMargins(0, 0, dp(24), dp(24))
+            }
+        )
+        scrollView.setOnScrollChangeListener { _, _, _, _, _ -> updateKeyHint(focusedCard) }
         build()
     }
 
@@ -166,11 +185,13 @@ class HomeScreenView(
         apps: List<AppInfo>,
         favourites: Set<String>,
         recents: List<String>,
-        snapshot: ProtectionSnapshot
+        snapshot: ProtectionSnapshot,
+        hintSeen: Boolean = false
     ) {
         this.apps = apps
         this.favourites = favourites
         this.recents = recents
+        this.hintSeen = hintSeen
         render(snapshot)
     }
 
@@ -313,6 +334,7 @@ class HomeScreenView(
         protectionStrip.visibility =
             if (ProtectionSummaryPolicy.isDnsFilteringActive(snapshot)) View.GONE
             else View.VISIBLE
+        scrollView.post { updateKeyHint(focusedCard) }
     }
 
     private fun sectionHeader(title: String): LinearLayout =
@@ -340,24 +362,29 @@ class HomeScreenView(
         row.onCardFocused = { card ->
             scroll.smoothScrollToCard(card)
             ensureRowComfortable(row, scroll, card)
+            focusedCard = card
+            scrollView.post { updateKeyHint(focusedCard) }
+        }
+        row.onCardBlurred = { card ->
+            if (focusedCard === card) focusedCard = null
+            scrollView.post { updateKeyHint(focusedCard) }
         }
         return scroll
     }
 
     private fun ensureRowComfortable(row: AppTileRow, scroll: TvRowScrollView, card: AppCardView) {
         scroll.post {
-            val viewportHeight = height
+            val viewportHeight = scrollView.height
             if (viewportHeight <= 0) return@post
-            val header = (row.id).let { id ->
-                when (id) {
-                    R.id.home_favourites_grid -> favouritesHeader
-                    R.id.home_games_grid -> gamesHeader
-                    else -> recentsHeader
-                }
+            val header = when (row.id) {
+                R.id.home_favourites_grid -> favouritesHeader
+                R.id.home_games_grid -> gamesHeader
+                else -> recentsHeader
             }
             val headerTop = header.top
             val cardTop = scroll.top + row.top + card.top
             val cardBottom = cardTop + card.height
+            val scrollY = scrollView.scrollY
             val comfortable = headerTop >= scrollY &&
                 headerTop <= scrollY + viewportHeight / 2 &&
                 cardBottom <= scrollY + viewportHeight - dp(16)
@@ -369,8 +396,39 @@ class HomeScreenView(
             }
             val maxScroll = (content.height - viewportHeight).coerceAtLeast(0)
             val clamped = target.coerceIn(0, maxScroll)
-            if (clamped != scrollY) smoothScrollTo(0, clamped)
+            if (clamped != scrollY) scrollView.smoothScrollTo(0, clamped)
         }
+    }
+
+    private fun updateKeyHint(card: AppCardView?) {
+        val show = card != null && !hintSeen && !keyHintOverlaps(card)
+        keyHint.setVisible(show)
+    }
+
+    private fun keyHintOverlaps(card: AppCardView): Boolean {
+        if (keyHint.width == 0 || keyHint.height == 0 ||
+            card.width == 0 || card.height == 0
+        ) {
+            return false
+        }
+        val cardLocation = IntArray(2)
+        val hintLocation = IntArray(2)
+        card.getLocationInWindow(cardLocation)
+        keyHint.getLocationInWindow(hintLocation)
+        val margin = dp(8)
+        val cardRect = Rect(
+            cardLocation[0] - margin,
+            cardLocation[1] - margin,
+            cardLocation[0] + card.width + margin,
+            cardLocation[1] + card.height + margin
+        )
+        val hintRect = Rect(
+            hintLocation[0],
+            hintLocation[1],
+            hintLocation[0] + keyHint.width,
+            hintLocation[1] + keyHint.height
+        )
+        return Rect.intersects(cardRect, hintRect)
     }
 
     private fun headerParams() = LinearLayout.LayoutParams(

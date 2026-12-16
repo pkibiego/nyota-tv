@@ -166,6 +166,7 @@ class AllAppsScreenView(
 
     init {
         orientation = VERTICAL
+        setPadding(dp(48), 0, dp(48), 0)
         build()
     }
 

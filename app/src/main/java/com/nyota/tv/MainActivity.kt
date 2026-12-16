@@ -158,12 +158,12 @@ class MainActivity : android.app.Activity() {
         statusBar.onOpenSettings = { openSettings() }
         root.addView(statusBar, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            dp(56)
+            dp(64)
         ))
 
         contentHost = FrameLayout(this).apply {
             id = R.id.section_content
-            setPadding(dp(32), dp(20), dp(32), dp(20))
+            setPadding(0, dp(20), 0, dp(20))
         }
         root.addView(contentHost, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -308,7 +308,13 @@ class MainActivity : android.app.Activity() {
         val favourites = favoritesStore.getFavorites()
         val snapshot = protectionManager.snapshot()
         statusBar.setProtection(snapshot)
-        homeScreen?.bind(apps, favourites, recentsStore.packages(), snapshot)
+        homeScreen?.bind(
+            apps,
+            favourites,
+            recentsStore.packages(),
+            snapshot,
+            favoritesStore.isFavouriteHintSeen()
+        )
         allAppsScreen?.bind(apps, favourites)
         protectionScreen?.bind(snapshot)
         // The shell focuses the section before the first bind, when the grids are still
@@ -328,7 +334,8 @@ class MainActivity : android.app.Activity() {
             apps,
             favoritesStore.getFavorites(),
             recentsStore.packages(),
-            snapshot
+            snapshot,
+            favoritesStore.isFavouriteHintSeen()
         )
         protectionScreen?.bind(snapshot)
     }
@@ -343,6 +350,7 @@ class MainActivity : android.app.Activity() {
 
     private fun toggleFavourite(app: AppInfo) {
         val nowFavourite = favoritesStore.toggle(app.packageName)
+        favoritesStore.markFavouriteHintSeen()
         Toast.makeText(
             this,
             if (nowFavourite) getString(R.string.favorite_added)
