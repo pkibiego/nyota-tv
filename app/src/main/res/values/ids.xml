@@ -64,6 +64,7 @@
     <item name="quick_wifi" type="id" />
     <item name="quick_bluetooth" type="id" />
     <item name="quick_display" type="id" />
+    <item name="quick_screensaver" type="id" />
     <item name="quick_sound" type="id" />
     <item name="quick_apps" type="id" />
     <item name="system_network" type="id" />

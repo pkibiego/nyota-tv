@@ -6,6 +6,9 @@ import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
@@ -22,12 +25,15 @@ import com.nyota.tv.protection.DeviceName
 import com.nyota.tv.protection.vpn.ProtectionManager
 import com.nyota.tv.protection.vpn.ProtectionService
 import com.nyota.tv.system.ConnectivityMonitor
+import com.nyota.tv.system.ScreensaverPolicy
+import com.nyota.tv.system.ScreensaverSetup
 import com.nyota.tv.system.SettingsLauncher
 import com.nyota.tv.ui.LauncherSectionView
 import com.nyota.tv.ui.Section
 import com.nyota.tv.ui.SectionStack
 import com.nyota.tv.ui.StatusBarView
 import com.nyota.tv.ui.kit.NyotaBackdrop
+import com.nyota.tv.ui.kit.NyotaDialog
 import com.nyota.tv.ui.screens.AllAppsScreenView
 import com.nyota.tv.ui.screens.HomeScreenView
 import com.nyota.tv.ui.screens.ProtectionScreenView
@@ -45,6 +51,7 @@ class MainActivity : android.app.Activity() {
     private lateinit var contentHost: FrameLayout
     private lateinit var connectivityMonitor: ConnectivityMonitor
     private lateinit var settingsLauncher: SettingsLauncher
+    private lateinit var screensaverSetup: ScreensaverSetup
 
     private val requestVpn = 7001
     private val requestNotifications = 7002
@@ -59,6 +66,8 @@ class MainActivity : android.app.Activity() {
     private var allAppsScreen: AllAppsScreenView? = null
     private var protectionScreen: ProtectionScreenView? = null
     private var homeFocusApplied = false
+    private var screensaverChecked = false
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,6 +77,7 @@ class MainActivity : android.app.Activity() {
         protectionManager = (application as NyotaApplication).protectionManager
         connectivityMonitor = ConnectivityMonitor(this)
         settingsLauncher = SettingsLauncher(this)
+        screensaverSetup = ScreensaverSetup(this, favoritesStore)
         buildShell()
         showSection(Section.HOME, focus = true)
         protectionManager.resumePairing()
@@ -80,9 +90,11 @@ class MainActivity : android.app.Activity() {
         statusBar.startClock()
         protectionManager.addListener(protectionListener)
         refreshData()
+        scheduleScreensaverSetup()
     }
 
     override fun onPause() {
+        mainHandler.removeCallbacksAndMessages(null)
         protectionManager.removeListener(protectionListener)
         connectivityMonitor.stop()
         statusBar.stopClock()
@@ -340,6 +352,40 @@ class MainActivity : android.app.Activity() {
         protectionScreen?.bind(snapshot)
     }
 
+    /**
+     * First-run screensaver setup, once per process and only while Home is showing. Applies it
+     * silently when WRITE_SECURE_SETTINGS was granted over adb, otherwise asks the user once.
+     */
+    private fun scheduleScreensaverSetup() {
+        if (screensaverChecked) return
+        mainHandler.postDelayed({
+            if (isFinishing || isDestroyed || currentSection != Section.HOME) return@postDelayed
+            screensaverChecked = true
+            if (screensaverSetup.evaluate() == ScreensaverPolicy.Action.PROMPT) {
+                showScreensaverPrompt()
+            }
+        }, SCREENSAVER_PROMPT_DELAY_MS)
+    }
+
+    private fun showScreensaverPrompt() {
+        NyotaDialog.confirm(
+            context = this,
+            title = getString(R.string.screensaver_prompt_title),
+            message = getString(R.string.screensaver_prompt_message),
+            confirmLabel = getString(R.string.screensaver_prompt_confirm),
+            destructive = false
+        ) {
+            val result = settingsLauncher.open(Settings.ACTION_DREAM_SETTINGS)
+            if (result != SettingsLauncher.Result.DIRECT) {
+                Toast.makeText(
+                    this,
+                    getString(R.string.settings_shortcut_unavailable),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
     private fun launchApp(app: AppInfo) {
         if (appRepository.launch(app.packageName)) {
             recentsStore.record(app.packageName)
@@ -362,4 +408,9 @@ class MainActivity : android.app.Activity() {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        /** Lets Home draw and settle before any first-run dialog appears over it. */
+        const val SCREENSAVER_PROMPT_DELAY_MS = 1_500L
+    }
 }

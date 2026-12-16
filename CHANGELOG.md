@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.5.2] - 2026-12-16
+
+### Added
+
+- Screensaver: **Nyota night sky**, an Android Daydream with a slow parallax starfield, a wandering
+  gold brand star, an occasional shooting star and a clock that relocates every few minutes to
+  protect against burn-in. Honours the animator duration scale. Select it under Settings > Device
+  preferences > Screen saver.
+- *Screen saver* shortcut under Settings > TV shortcuts.
+- First-run screensaver setup: if `WRITE_SECURE_SETTINGS` was granted over adb, Nyota applies the
+  screensaver once and silently; otherwise Home asks once with a dialog that opens the system
+  screen saver settings. Never overrides a later user choice. `scripts/enable-screensaver.sh` does
+  the adb steps (grant, select, enable). Upgrading TVs see the dialog once.
+- The *Screen saver* shortcut and first-run prompt open the TV's Screen saver screen directly
+  (`DaydreamActivity` fallback on Android TV firmware that does not handle
+  `android.settings.DREAM_SETTINGS`).
+
 ## [0.5.1] - 2026-12-16
 
 ### Fixed

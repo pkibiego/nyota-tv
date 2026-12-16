@@ -53,7 +53,6 @@ class FocusNavigationTest {
                 var firstTag: String? = null
                 scenario.onActivity { activity ->
                     val row = activity.findViewById<ViewGroup>(R.id.home_favourites_grid)
-                    instrumentation.waitForIdleSync()
                     val first = row.getChildAt(0)
                     firstTag = first.tag as String
                     first.requestFocus()
@@ -108,7 +107,6 @@ class FocusNavigationTest {
                 val instrumentation = InstrumentationRegistry.getInstrumentation()
                 scenario.onActivity { activity ->
                     val row = activity.findViewById<ViewGroup>(R.id.home_favourites_grid)
-                    instrumentation.waitForIdleSync()
                     row.getChildAt(0).requestFocus()
                 }
                 instrumentation.waitForIdleSync()

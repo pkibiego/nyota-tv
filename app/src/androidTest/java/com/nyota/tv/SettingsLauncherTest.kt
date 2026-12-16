@@ -27,6 +27,11 @@ class SettingsLauncherTest {
                 assertEquals(Settings.ACTION_WIFI_SETTINGS, wifi!!.action)
                 assertTrustedSystemActivity(activity, wifi)
 
+                val screenSaver = launcher.destinationFor(Settings.ACTION_DREAM_SETTINGS)
+                assertNotNull("Screen saver settings must resolve on TV firmware", screenSaver)
+                assertEquals(Settings.ACTION_DREAM_SETTINGS, screenSaver!!.action)
+                assertTrustedSystemActivity(activity, screenSaver)
+
                 listOf(
                     Settings.ACTION_BLUETOOTH_SETTINGS,
                     Settings.ACTION_DISPLAY_SETTINGS,
@@ -50,6 +55,7 @@ class SettingsLauncherTest {
                     R.id.quick_wifi,
                     R.id.quick_bluetooth,
                     R.id.quick_display,
+                    R.id.quick_screensaver,
                     R.id.quick_sound,
                     R.id.quick_apps
                 ).forEach { assertNotNull(activity.findViewById<View>(it)) }

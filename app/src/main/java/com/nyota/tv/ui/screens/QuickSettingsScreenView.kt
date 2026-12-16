@@ -34,6 +34,13 @@ class QuickSettingsScreenView(
             R.drawable.ic_display
         ),
         SettingsShortcut(
+            R.id.quick_screensaver,
+            context.getString(R.string.settings_screensaver),
+            context.getString(R.string.settings_screensaver_desc),
+            Settings.ACTION_DREAM_SETTINGS,
+            R.drawable.ic_display
+        ),
+        SettingsShortcut(
             R.id.quick_sound,
             context.getString(R.string.settings_sound),
             context.getString(R.string.settings_sound_desc),

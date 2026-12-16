@@ -177,6 +177,30 @@ Minimum text size is 14 sp. Never ALL-CAPS labels. Line height natural.
 Rules: no raw `android.widget.Button` defaults, no hardcoded `Color.rgb(...)`, no raw sp sizes outside
 the tokens, keep existing view IDs stable for tests/automation.
 
+## Screensaver (Nyota night sky)
+
+An Android `DreamService` (`dream/NyotaDreamService`, drawn by `dream/NyotaSkyView`, motion maths in
+`dream/SkyModel`). Calm and quiet, in keeping with the brand: no network, no data, no controls.
+
+- **Canvas:** flat `nyota_background`. The wallpaper image is not used (memory, burn-in).
+- **Stars:** about 90 tiny dots on three parallax layers drifting right to left at a glacial
+  0.0006-0.002 screen widths per second, with a 4-9 s twinkle. Most are cool white; about 1 in 8 take
+  the gold accent.
+- **Hero star:** the brand four-point star (about 44 dp) with a soft gold glow and a 6 s breathing
+  pulse, wandering a slow Lissajous path (about 5 and 3.5 minute periods) across the screen.
+- **Shooting star:** one short streak every 25-50 s, never more than one at a time.
+- **Clock:** large light-weight time (72 sp) and the date (20 sp, secondary). The time text
+  changes each minute through a 2.4 s fade (swapping while invisible) and the group moves to a new
+  safe-area position every 3 minutes, so no pixel stays lit.
+- **Motion rule:** when `ANIMATOR_DURATION_SCALE == 0` the sky is drawn still (no drift, twinkle,
+  pulse or shooting star) and only the clock still updates and relocates, without a fade.
+- **Behaviour:** not interactive (any key wakes the TV), fullscreen, requests a dimmed screen,
+  about 30 fps while animating.
+- **First run:** one dialog, "Use Nyota night sky as your screen saver?", with *Choose screen saver*
+  and *Cancel* (Cancel focused by default). Shown once, 1.5 s after Home appears; never again.
+- **Selecting it:** Settings > Device preferences > Screen saver > Nyota night sky. Home has a
+  *Screen saver* shortcut under Settings > TV shortcuts.
+
 ## Protection modes and status language
 
 - Public mode rows: **DNS relay**, **AdGuard DNS**, **Mode** ("Public AdGuard DNS").

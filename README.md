@@ -17,9 +17,9 @@ continuation brief.
 
 ## Current status
 
-**Version 0.5.1** (`versionCode` 12), device-verified on a **Mi TV Stick
+**Version 0.5.2** (`versionCode` 13), device-verified on a **Mi TV Stick
 (Android 9 / API 28)** and a **Mi Box S 4K (Android 12 / API 31)**. The JVM suite
-and 23 instrumented tests are green; the release APK is signed with the local
+and 31 instrumented tests are green; the release APK is signed with the local
 keystore and installed on both TVs (private pairing preserved across upgrades).
 
 ## Design and brand
@@ -124,6 +124,33 @@ D-pad behaves:
 - Closing the keyboard (its own Search key, or BACK) drops focus straight into
   the grid.
 - `MENU` or holding `OK` on a tile toggles its favourite state.
+
+### Screensaver
+
+**Nyota night sky** is an Android Daydream: a slow starfield, a wandering gold star and a quiet
+clock that relocates every few minutes (burn-in safe). Choose it under *Settings > Device
+preferences > Screen saver*, or open that screen from *Settings > TV shortcuts > Screen saver*.
+#### First-run setup
+
+Android doesn't let an app make itself the screensaver without a special permission, so there are
+two paths, and Nyota only acts **once** (it never overrides a screensaver you pick later):
+
+- **With adb (recommended for installers):** run `scripts/enable-screensaver.sh [device]` after
+  sideloading. It sets the screensaver directly and grants Nyota the permission
+  (`WRITE_SECURE_SETTINGS`) so it can manage it itself. The same thing by hand:
+
+  ```
+  adb shell pm grant com.nyota.tv android.permission.WRITE_SECURE_SETTINGS
+  adb shell settings put secure screensaver_components com.nyota.tv/.dream.NyotaDreamService
+  adb shell settings put secure screensaver_enabled 1
+  ```
+
+  If only the `pm grant` line is run, Nyota applies the screensaver itself the first time Home opens.
+- **Without adb:** the first time Home opens, a dialog asks *Use Nyota night sky as your screen
+  saver?* and opens the system screen saver settings if the user agrees. Declining is remembered;
+  *Settings > TV shortcuts > Screen saver* is always there later.
+
+See [`DESIGN.md`](DESIGN.md) for the motion rules.
 
 ### Protection
 

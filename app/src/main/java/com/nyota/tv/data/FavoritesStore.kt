@@ -21,6 +21,14 @@ class FavoritesStore(context: Context) {
         preferences.edit().putBoolean(KEY_HINT_FAVOURITE_SEEN, true).apply()
     }
 
+    /** True once the first-run screensaver setup has applied or offered the screensaver. */
+    fun isScreensaverSetupHandled(): Boolean =
+        preferences.getBoolean(KEY_SCREENSAVER_SETUP_HANDLED, false)
+
+    fun markScreensaverSetupHandled() {
+        preferences.edit().putBoolean(KEY_SCREENSAVER_SETUP_HANDLED, true).apply()
+    }
+
     fun toggle(packageName: String): Boolean {
         val updated = getFavorites().toMutableSet()
         val nowFavorite = if (updated.contains(packageName)) {
@@ -39,5 +47,6 @@ class FavoritesStore(context: Context) {
         const val PREFERENCES_NAME = "nyota_preferences"
         const val KEY_FAVORITES = "favorite_packages"
         const val KEY_HINT_FAVOURITE_SEEN = "hint_favourite_seen"
+        const val KEY_SCREENSAVER_SETUP_HANDLED = "screensaver_setup_handled"
     }
 }
