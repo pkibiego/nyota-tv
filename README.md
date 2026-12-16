@@ -17,7 +17,7 @@ continuation brief.
 
 ## Current status
 
-**Version 0.3.6** (`versionCode` 9), device-verified on a **Mi TV Stick
+**Version 0.4.0** (`versionCode` 10), device-verified on a **Mi TV Stick
 (Android 9 / API 28)** and a **Mi Box S 4K (Android 12 / API 31)**. The JVM suite
 and 23 instrumented tests are green; the release APK is signed with the local
 keystore and installed on both TVs (private pairing preserved across upgrades).
