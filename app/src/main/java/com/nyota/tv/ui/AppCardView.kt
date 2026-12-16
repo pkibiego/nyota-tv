@@ -34,6 +34,7 @@ class AppCardView(context: Context) : LinearLayout(context) {
     var onToggleFavourite: (() -> Unit)? = null
     var onFocusChanged: ((AppCardView, Boolean) -> Unit)? = null
     var onDpadUp: (() -> Unit)? = null
+    var onDpadDown: (() -> Unit)? = null
     var blockDpadLeft: Boolean = false
 
     private val normalBackground = GradientDrawable().apply {
@@ -225,6 +226,11 @@ class AppCardView(context: Context) : LinearLayout(context) {
             }
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP && onDpadUp != null) {
                 if (event.action == KeyEvent.ACTION_DOWN) onDpadUp?.invoke()
+                return@setOnKeyListener event.action == KeyEvent.ACTION_DOWN ||
+                    event.action == KeyEvent.ACTION_UP
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && onDpadDown != null) {
+                if (event.action == KeyEvent.ACTION_DOWN) onDpadDown?.invoke()
                 return@setOnKeyListener event.action == KeyEvent.ACTION_DOWN ||
                     event.action == KeyEvent.ACTION_UP
             }
