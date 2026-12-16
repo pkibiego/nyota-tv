@@ -3,6 +3,8 @@ package com.nyota.tv.ui.screens
 import android.content.Context
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -48,7 +50,22 @@ class HomeScreenView(
     private val scrollView = ScrollView(context)
     private val keyHint = NyotaKeyHint(context)
     private var focusedCard: AppCardView? = null
-    private var hintSeen: Boolean = false
+    private var hintSuppressedUntilIdle = false
+    private val idleHandler = Handler(Looper.getMainLooper())
+    private val idleReTeach = Runnable {
+        hintSuppressedUntilIdle = false
+        val card = focusedCard
+        if (card != null && isShown && !keyHintOverlaps(card)) {
+            keyHint.setVisible(true)
+        }
+    }
+    private val rowToggleFavourite: (AppInfo) -> Unit = { app ->
+        hintSuppressedUntilIdle = true
+        idleHandler.removeCallbacks(idleReTeach)
+        keyHint.setVisible(false)
+        idleHandler.postDelayed(idleReTeach, IDLE_RE_TEACH_MS)
+        onToggleFavourite(app)
+    }
 
     private val welcomeCard = nyotaCard(context, R.id.home_welcome_card).apply {
         addView(NyotaSectionHeader(context, context.getString(R.string.home_welcome_title)))
@@ -162,6 +179,7 @@ class HomeScreenView(
     private var favourites: Set<String> = emptySet()
     private var recents: List<String> = emptyList()
     private var firstVisibleRowScroll: TvRowScrollView? = null
+    private val lastFocusedCard = mutableMapOf<Int, String?>()
 
     init {
         clipChildren = false
@@ -182,6 +200,11 @@ class HomeScreenView(
         )
         scrollView.setOnScrollChangeListener { _, _, _, _, _ -> updateKeyHint(focusedCard) }
         build()
+        installVerticalNavigation(protectionButton, HomeSection.PROTECTION)
+        installVerticalNavigation(viewAllButton, HomeSection.BROWSE_ALL)
+        welcomeCard.findViewById<View>(R.id.home_empty_browse)?.let {
+            installVerticalNavigation(it, HomeSection.WELCOME)
+        }
     }
 
     fun bind(
@@ -189,12 +212,11 @@ class HomeScreenView(
         favourites: Set<String>,
         recents: List<String>,
         snapshot: ProtectionSnapshot,
-        hintSeen: Boolean = false
+        @Suppress("UNUSED_PARAMETER") hintSeen: Boolean = false
     ) {
         this.apps = apps
         this.favourites = favourites
         this.recents = recents
-        this.hintSeen = hintSeen
         render(snapshot)
     }
 
@@ -263,7 +285,7 @@ class HomeScreenView(
         favouritesScroll.visibility = if (hasFavourites) View.VISIBLE else View.GONE
         favouritesRow.visibility = if (hasFavourites) View.VISIBLE else View.GONE
         favouritesRow.bind(
-            favouriteApps, favourites, cardWidthPx, onLaunch, onToggleFavourite
+            favouriteApps, favourites, cardWidthPx, onLaunch, rowToggleFavourite
         )
 
         val games = apps.filter { it.isGame }
@@ -276,7 +298,7 @@ class HomeScreenView(
         )
         gamesScroll.visibility = if (hasGames) View.VISIBLE else View.GONE
         gamesRow.visibility = if (hasGames) View.VISIBLE else View.GONE
-        gamesRow.bind(games, favourites, cardWidthPx, onLaunch, onToggleFavourite)
+        gamesRow.bind(games, favourites, cardWidthPx, onLaunch, rowToggleFavourite)
 
         val byPackage = apps.associateBy { it.packageName }
         val recentApps = recents
@@ -292,7 +314,7 @@ class HomeScreenView(
         )
         recentsScroll.visibility = if (hasRecents) View.VISIBLE else View.GONE
         recentsRow.visibility = if (hasRecents) View.VISIBLE else View.GONE
-        recentsRow.bind(recentApps, favourites, cardWidthPx, onLaunch, onToggleFavourite)
+        recentsRow.bind(recentApps, favourites, cardWidthPx, onLaunch, rowToggleFavourite)
 
         val showWelcome = !hasFavourites && !hasRecents
         welcomeCard.visibility = if (showWelcome) View.VISIBLE else View.GONE
@@ -304,16 +326,6 @@ class HomeScreenView(
             hasRecents -> recentsScroll
             else -> null
         }
-        val topRow = firstVisibleRowScroll
-        favouritesRow.upHandler = if (topRow === favouritesScroll) {
-            { onRequestTopBarFocus?.invoke() }
-        } else null
-        gamesRow.upHandler = if (topRow === gamesScroll) {
-            { onRequestTopBarFocus?.invoke() }
-        } else null
-        recentsRow.upHandler = if (topRow === recentsScroll) {
-            { onRequestTopBarFocus?.invoke() }
-        } else null
 
         val summary = ProtectionSummaryPolicy.summarize(snapshot)
         val tone = when (summary.tone) {
@@ -362,14 +374,22 @@ class HomeScreenView(
         val scroll = TvRowScrollView(context).apply {
             addView(row, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         }
+        val section = sectionForRow(row)
+        row.onDpadUp = { navigateVertically(section, -1) }
+        row.onDpadDown = { navigateVertically(section, 1) }
         row.onCardFocused = { card ->
             scroll.smoothScrollToCard(card)
             ensureRowComfortable(row, scroll, card)
             focusedCard = card
+            lastFocusedCard[row.id] = card.tag as? String
+            updateKeyHint(focusedCard)
+            idleHandler.removeCallbacks(idleReTeach)
+            idleHandler.postDelayed(idleReTeach, IDLE_RE_TEACH_MS)
             scrollView.post { updateKeyHint(focusedCard) }
         }
         row.onCardBlurred = { card ->
             if (focusedCard === card) focusedCard = null
+            idleHandler.removeCallbacks(idleReTeach)
             scrollView.post { updateKeyHint(focusedCard) }
         }
         return scroll
@@ -404,8 +424,13 @@ class HomeScreenView(
     }
 
     private fun updateKeyHint(card: AppCardView?) {
-        val show = card != null && !hintSeen && !keyHintOverlaps(card)
+        val show = card != null && !hintSuppressedUntilIdle && !keyHintOverlaps(card)
         keyHint.setVisible(show)
+    }
+
+    override fun onDetachedFromWindow() {
+        idleHandler.removeCallbacks(idleReTeach)
+        super.onDetachedFromWindow()
     }
 
     private fun keyHintOverlaps(card: AppCardView): Boolean {
@@ -475,5 +500,83 @@ class HomeScreenView(
         LinearLayout.LayoutParams.WRAP_CONTENT
     )
 
+    private enum class HomeSection { WELCOME, FAVOURITES, GAMES, PROTECTION, RECENTS, BROWSE_ALL }
+
+    private fun sectionForRow(row: AppTileRow): HomeSection = when (row.id) {
+        R.id.home_favourites_grid -> HomeSection.FAVOURITES
+        R.id.home_games_grid -> HomeSection.GAMES
+        else -> HomeSection.RECENTS
+    }
+
+    private fun installVerticalNavigation(view: View, section: HomeSection) {
+        view.setOnKeyListener { _, keyCode, event ->
+            val isVertical = keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP ||
+                keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN
+            if (!isVertical) return@setOnKeyListener false
+            if (event.action == android.view.KeyEvent.ACTION_DOWN) {
+                navigateVertically(
+                    section,
+                    if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN) 1 else -1
+                )
+            }
+            event.action == android.view.KeyEvent.ACTION_DOWN ||
+                event.action == android.view.KeyEvent.ACTION_UP
+        }
+    }
+
+    private fun navigateVertically(from: HomeSection, direction: Int) {
+        val sections = SECTION_ORDER.filter { isSectionVisible(it) }
+        val index = sections.indexOf(from)
+        if (index < 0) return
+        val targetIndex = index + direction
+        if (targetIndex < 0) {
+            onRequestTopBarFocus?.invoke()
+            return
+        }
+        if (targetIndex >= sections.size) return
+        focusSection(sections[targetIndex])
+    }
+
+    private fun isSectionVisible(section: HomeSection): Boolean = when (section) {
+        HomeSection.WELCOME -> welcomeCard.visibility == View.VISIBLE
+        HomeSection.FAVOURITES -> favouritesScroll.visibility == View.VISIBLE
+        HomeSection.GAMES -> gamesScroll.visibility == View.VISIBLE
+        HomeSection.PROTECTION -> protectionStrip.visibility == View.VISIBLE
+        HomeSection.RECENTS -> recentsScroll.visibility == View.VISIBLE
+        HomeSection.BROWSE_ALL -> viewAllButton.visibility == View.VISIBLE
+    }
+
+    private fun focusSection(section: HomeSection): Boolean = when (section) {
+        HomeSection.WELCOME ->
+            welcomeCard.findViewById<View>(R.id.home_empty_browse)?.requestFocus() ?: false
+        HomeSection.FAVOURITES -> focusRowCard(favouritesRow)
+        HomeSection.GAMES -> focusRowCard(gamesRow)
+        HomeSection.PROTECTION -> protectionButton.requestFocus()
+        HomeSection.RECENTS -> focusRowCard(recentsRow)
+        HomeSection.BROWSE_ALL -> viewAllButton.requestFocus()
+    }
+
+    private fun focusRowCard(row: AppTileRow): Boolean {
+        if (row.childCount == 0) return false
+        val remembered = lastFocusedCard[row.id]
+        val target = (0 until row.childCount)
+            .map { row.getChildAt(it) }
+            .firstOrNull { remembered != null && it.tag == remembered }
+            ?: row.getChildAt(0)
+        return target.requestFocus()
+    }
+
     private fun dp(value: Int): Int = NyotaTheme.dp(context, value)
+
+    private companion object {
+        const val IDLE_RE_TEACH_MS = 3_000L
+        val SECTION_ORDER = listOf(
+            HomeSection.WELCOME,
+            HomeSection.FAVOURITES,
+            HomeSection.GAMES,
+            HomeSection.PROTECTION,
+            HomeSection.RECENTS,
+            HomeSection.BROWSE_ALL
+        )
+    }
 }

@@ -3,6 +3,7 @@ package com.nyota.tv.ui
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Outline
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -21,6 +22,13 @@ class AppTileView(context: Context) : LinearLayout(context) {
     private val favoriteView = TextView(context)
     private var label: String = ""
     private var isFavourite: Boolean = false
+    private val focusedRing = GradientDrawable().apply {
+        cornerRadius = dp(12).toFloat()
+        setColor(Color.TRANSPARENT)
+        setStroke(dp(4), NyotaTheme.color(context, R.color.nyota_accent))
+    }
+    private val labelMedium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val labelBold = Typeface.create("sans-serif-medium", Typeface.BOLD)
 
     init {
         orientation = VERTICAL
@@ -47,7 +55,7 @@ class AppTileView(context: Context) : LinearLayout(context) {
 
         labelView.apply {
             NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, R.color.nyota_text_primary)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = labelMedium
             gravity = Gravity.CENTER
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -72,10 +80,27 @@ class AppTileView(context: Context) : LinearLayout(context) {
 
         setOnFocusChangeListener { _, hasFocus ->
             background = tileBackground(hasFocus)
+            foreground = if (hasFocus) focusedRing else null
+            labelView.setTextColor(
+                NyotaTheme.color(
+                    context,
+                    if (hasFocus) R.color.nyota_accent else R.color.nyota_text_primary
+                )
+            )
+            labelView.typeface = if (hasFocus) labelBold else labelMedium
             scaleX = if (hasFocus) 1.045f else 1f
             scaleY = if (hasFocus) 1.045f else 1f
             elevation = if (hasFocus) dp(8).toFloat() else 0f
             updateFavouriteIndicator(hasFocus)
+            if (hasFocus) {
+                post {
+                    val pad = dp(16)
+                    requestRectangleOnScreen(
+                        Rect(-pad, -pad, width + pad, height + pad),
+                        false
+                    )
+                }
+            }
         }
     }
 

@@ -15,7 +15,8 @@ class AppTileRow(context: Context) : LinearLayout(context) {
 
     var onCardFocused: ((AppCardView) -> Unit)? = null
     var onCardBlurred: ((AppCardView) -> Unit)? = null
-    var upHandler: (() -> Unit)? = null
+    var onDpadUp: ((AppCardView) -> Unit)? = null
+    var onDpadDown: ((AppCardView) -> Unit)? = null
 
     private val cards = mutableMapOf<String, AppCardView>()
     private val cardGapPx = NyotaTheme.dp(context, 12)
@@ -69,7 +70,8 @@ class AppTileRow(context: Context) : LinearLayout(context) {
                     onCardBlurred?.invoke(focusedCard)
                 }
             }
-            card.onDpadUp = upHandler
+            card.onDpadUp = onDpadUp?.let { callback -> { callback(card) } }
+            card.onDpadDown = onDpadDown?.let { callback -> { callback(card) } }
             card.bind(app, app.packageName in favourites)
         }
         if (focusedPackage != null) {
