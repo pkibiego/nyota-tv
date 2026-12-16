@@ -31,11 +31,26 @@ class AppRepository(private val context: Context) {
                     packageName = activityInfo.packageName,
                     label = label,
                     icon = resolveInfo.loadIcon(packageManager),
-                    isGame = isGame(activityInfo.applicationInfo)
+                    isGame = isGame(activityInfo.applicationInfo),
+                    banner = loadBanner(activityInfo, packageManager)
                 )
             }
             .distinctBy { it.packageName }
             .sortedBy { it.label.lowercase() }
+    }
+
+    private fun loadBanner(
+        activityInfo: android.content.pm.ActivityInfo,
+        packageManager: PackageManager
+    ): android.graphics.drawable.Drawable? = try {
+        activityInfo.loadBanner(packageManager)
+            ?: activityInfo.applicationInfo?.loadBanner(packageManager)
+    } catch (_: android.content.res.Resources.NotFoundException) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null
+    } catch (_: RuntimeException) {
+        null
     }
 
     /**
