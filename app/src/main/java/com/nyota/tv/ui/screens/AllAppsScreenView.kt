@@ -34,6 +34,7 @@ class AllAppsScreenView(
 ) : LinearLayout(context), LauncherSectionView {
 
     private var state = AppListState()
+    private var measuredGridWidth = 0
     private var apps: List<AppInfo> = emptyList()
     private var favourites: Set<String> = emptySet()
     private var keyboardOpen = false
@@ -154,7 +155,10 @@ class AllAppsScreenView(
         NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, R.color.nyota_text_muted)
         includeFontPadding = false
     }
-    private val grid = AppTileGrid(context).apply { id = R.id.all_apps_grid }
+    private val grid = AppTileGrid(context).apply {
+        id = R.id.all_apps_grid
+        setPadding(dp(24), 0, dp(24), 0)
+    }
     private val scroll = ScrollView(context).apply {
         isFillViewport = false
         overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
@@ -172,6 +176,13 @@ class AllAppsScreenView(
         orientation = VERTICAL
         setPadding(dp(48), 0, dp(48), 0)
         build()
+        grid.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            val width = right - left
+            if (width > 0 && width != measuredGridWidth) {
+                measuredGridWidth = width
+                grid.post { render() }
+            }
+        }
     }
 
     fun bind(apps: List<AppInfo>, favourites: Set<String>) {
@@ -277,11 +288,12 @@ class AllAppsScreenView(
     private fun render() {
         val visible = state.apply(apps, favourites, { it.packageName }, { it.label })
         val columns = LauncherLayout.columnsForScreen(resources.configuration.screenWidthDp)
-        val contentWidth = LauncherLayout.contentWidthPx(
-            resources.displayMetrics.widthPixels,
-            resources.configuration.screenWidthDp,
-            resources.displayMetrics.density
-        )
+        val gridWidth = if (measuredGridWidth > 0) {
+            measuredGridWidth
+        } else {
+            resources.displayMetrics.widthPixels - paddingLeft - paddingRight
+        }
+        val contentWidth = (gridWidth - grid.paddingLeft - grid.paddingRight).coerceAtLeast(1)
         val tileWidth = LauncherLayout.tileWidthPx(contentWidth, columns, dp(5))
 
         grid.bind(visible, favourites, columns, tileWidth, onLaunch, onToggleFavourite)
