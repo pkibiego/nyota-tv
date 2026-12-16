@@ -14,6 +14,7 @@ import com.nyota.tv.ui.kit.NyotaTheme
 class AppTileRow(context: Context) : LinearLayout(context) {
 
     var onCardFocused: ((AppCardView) -> Unit)? = null
+    var upHandler: (() -> Unit)? = null
 
     private val cards = mutableMapOf<String, AppCardView>()
     private val cardGapPx = NyotaTheme.dp(context, 12)
@@ -63,6 +64,7 @@ class AppTileRow(context: Context) : LinearLayout(context) {
             card.onFocusChanged = { focusedCard, hasFocus ->
                 if (hasFocus) onCardFocused?.invoke(focusedCard)
             }
+            card.onDpadUp = upHandler
             card.bind(app, app.packageName in favourites)
         }
         if (focusedPackage != null) {

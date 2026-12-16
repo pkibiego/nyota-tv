@@ -280,7 +280,10 @@ class MainActivity : android.app.Activity() {
             ::toggleFavourite,
             { showSection(Section.PROTECTION, focus = true) },
             { showSection(Section.ALL_APPS, focus = true) }
-        ).also { homeScreen = it }
+        ).also {
+            homeScreen = it
+            it.onRequestTopBarFocus = { statusBar.focusFirst() }
+        }
         Section.ALL_APPS -> AllAppsScreenView(this, ::launchApp, ::toggleFavourite).also {
             allAppsScreen = it
             it.bind(apps, favoritesStore.getFavorites())

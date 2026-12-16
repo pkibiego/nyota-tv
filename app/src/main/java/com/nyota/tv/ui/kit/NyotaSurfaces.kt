@@ -3,10 +3,7 @@ package com.nyota.tv.ui.kit
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.text.SpannableStringBuilder
-import android.text.Spanned
 import android.text.TextUtils
-import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -24,27 +21,57 @@ class NyotaStatusChip(context: Context) : TextView(context) {
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    fun set(text: String, tone: NyotaTone) {
+    fun set(
+        text: String,
+        tone: NyotaTone,
+        pill: Boolean = true,
+        showIcon: Boolean = true
+    ) {
         val color = NyotaTheme.color(context, tone.colorRes())
-        val span = SpannableStringBuilder()
-        val dotStart = span.length
-        span.append("● ")
-        span.setSpan(
-            ForegroundColorSpan(color),
-            dotStart,
-            span.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-        val textStart = span.length
-        span.append(text)
-        span.setSpan(
-            ForegroundColorSpan(color),
-            textStart,
-            span.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-        setText(span, BufferType.SPANNABLE)
+        this.text = text
+        NyotaTheme.styleText(this, NyotaTheme.Type.CAPTION, tone.colorRes())
         contentDescription = text
+        if (pill) {
+            background = GradientDrawable().apply {
+                cornerRadius = NyotaTheme.dp(context, 18).toFloat()
+                setColor(NyotaTheme.color(context, R.color.nyota_surface))
+                setStroke(
+                    NyotaTheme.dp(context, 1),
+                    NyotaTheme.color(context, R.color.nyota_outline)
+                )
+            }
+            setPadding(
+                NyotaTheme.dp(context, 12),
+                0,
+                NyotaTheme.dp(context, 14),
+                0
+            )
+            minimumHeight = NyotaTheme.dp(context, 36)
+        } else {
+            background = null
+            setPadding(0, 0, 0, 0)
+            minimumHeight = 0
+        }
+        if (showIcon) {
+            val iconRes = if (tone == NyotaTone.SUCCESS) {
+                R.drawable.ic_shield_check
+            } else {
+                R.drawable.ic_shield_alert
+            }
+            val icon = context.getDrawable(iconRes)?.mutate()?.apply {
+                setTint(color)
+                setBounds(
+                    0,
+                    0,
+                    NyotaTheme.dp(context, 16),
+                    NyotaTheme.dp(context, 16)
+                )
+            }
+            setCompoundDrawables(icon, null, null, null)
+            compoundDrawablePadding = NyotaTheme.dp(context, 6)
+        } else {
+            setCompoundDrawables(null, null, null, null)
+        }
     }
 }
 

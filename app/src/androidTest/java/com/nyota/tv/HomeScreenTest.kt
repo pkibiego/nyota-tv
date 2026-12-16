@@ -2,7 +2,7 @@ package com.nyota.tv
 
 import android.content.pm.ApplicationInfo
 import android.view.View
-import android.widget.GridLayout
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,7 +38,7 @@ class HomeScreenTest {
     fun gamesSectionListsOnlyGamePackages() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val grid = activity.findViewById<GridLayout>(R.id.home_games_grid)
+                val grid = activity.findViewById<ViewGroup>(R.id.home_games_grid)
                 assertNotNull("home must have a games section", grid)
                 val packageManager = activity.packageManager
                 for (index in 0 until grid.childCount) {
