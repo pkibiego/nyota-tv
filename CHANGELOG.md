@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.6.0] - 2026-12-20
+
+### Changed
+
+- Screensaver: the clock now drifts continuously on its own slow path, like the gold star, instead
+  of staying put for 3 minutes between jumps, which caused burn-in on some panels. Shooting stars
+  are more frequent (every 6-14 s, sometimes in pairs, from either side).
+
+### Added
+
+- Screensaver: a smiley textured moon pops up in a random free spot every minute, sticks its tongue
+  out and pops away.
+- Screensaver: on the hour a black hole swallows everything on screen, then a white hole spits it
+  all back out; the normal sky resumes until the next hour.
+- Both events are skipped when the system animator duration scale is 0; the clock still drifts.
+
 ## [0.5.2] - 2026-12-16
 
 ### Added

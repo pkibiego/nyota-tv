@@ -13,6 +13,9 @@
     <color name="nyota_warning">#E8A84C</color>
     <color name="nyota_error">#E56B6F</color>
     <color name="nyota_icon_background">#101725</color>
+    <!-- Screensaver moon's tongue: the only colour outside the brand palette, used nowhere else. -->
+    <color name="nyota_moon_tongue">#E8838B</color>
+    <color name="nyota_moon_tongue_shade">#C85C69</color>
     <color name="nyota_scrim_start">#E6101319</color>
     <color name="nyota_scrim_end">#CC101319</color>
 </resources>

@@ -127,8 +127,10 @@ D-pad behaves:
 
 ### Screensaver
 
-**Nyota night sky** is an Android Daydream: a slow starfield, a wandering gold star and a quiet
-clock that relocates every few minutes (burn-in safe). Choose it under *Settings > Device
+**Nyota night sky** is an Android Daydream: a slow starfield, a wandering gold star, shooting
+stars and a quiet clock that drifts across the screen (burn-in safe). Every minute a smiley moon
+pops up and sticks its tongue out; on the hour a black hole swallows the sky and a white hole spits
+it back out. Choose it under *Settings > Device
 preferences > Screen saver*, or open that screen from *Settings > TV shortcuts > Screen saver*.
 #### First-run setup
 

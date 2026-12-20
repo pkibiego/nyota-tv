@@ -188,12 +188,23 @@ An Android `DreamService` (`dream/NyotaDreamService`, drawn by `dream/NyotaSkyVi
   the gold accent.
 - **Hero star:** the brand four-point star (about 44 dp) with a soft gold glow and a 6 s breathing
   pulse, wandering a slow Lissajous path (about 5 and 3.5 minute periods) across the screen.
-- **Shooting star:** one short streak every 25-50 s, never more than one at a time.
-- **Clock:** large light-weight time (72 sp) and the date (20 sp, secondary). The time text
-  changes each minute through a 2.4 s fade (swapping while invisible) and the group moves to a new
-  safe-area position every 3 minutes, so no pixel stays lit.
+- **Shooting stars:** a short streak every 6-14 s, sometimes a pair, up to four at once. Mostly
+  down-left from the upper right, sometimes down-right.
+- **Clock:** large light-weight time (72 sp) and the date (20 sp, secondary). The group drifts all
+  the time on its own slow Lissajous path (about 6.8 and 4.5 minute periods, different from the
+  hero star's) inside the safe area (x 0.25-0.75, y 0.28-0.72), so no pixel stays lit. The time text
+  changes each minute through a 1.2 s fade (swapping while invisible).
+- **Smiley moon (every minute):** a textured moon (54 dp radius, craters and a soft halo) pops in at
+  a random spot clear of the clock and the hero star, blinks, sticks its tongue out and wiggles it,
+  then tucks it back and pops away after 7.5 s. The tongue pink (`nyota_moon_tongue`) is the only
+  colour outside the brand palette. Skipped at the top of the hour.
+- **Black hole and white hole (every hour):** at :00 a black hole (gold photon ring, tilted glowing
+  disc) opens on one side and swallows everything on screen, nearest first, each item spiralling in
+  and stretching as it goes. It closes, the sky is empty for a beat, then a white hole opens on the
+  mirrored spot and spits everything back to where it belongs. About 17.6 s in all; the normal sky
+  then carries on until the next hour. The new hour shows as soon as the event starts.
 - **Motion rule:** when `ANIMATOR_DURATION_SCALE == 0` the sky is drawn still (no drift, twinkle,
-  pulse or shooting star) and only the clock still updates and relocates, without a fade.
+  pulse, shooting stars, moon or holes) and only the clock still drifts and updates, without a fade.
 - **Behaviour:** not interactive (any key wakes the TV), fullscreen, requests a dimmed screen,
   about 30 fps while animating.
 - **First run:** one dialog, "Use Nyota night sky as your screen saver?", with *Choose screen saver*
